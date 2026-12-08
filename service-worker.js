@@ -1,5 +1,5 @@
 
-const CACHE = "gar-app-v3";
+const CACHE = "gar-app-v4";
 
 const FILES = [
   "./",
@@ -14,6 +14,7 @@ const FILES = [
   "./apple-touch-icon.png"
 ];
 
+// INSTALLAZIONE DELLA NUOVA CACHE
 self.addEventListener("install", event => {
   event.waitUntil(
     (async () => {
@@ -24,6 +25,7 @@ self.addEventListener("install", event => {
   );
 });
 
+// ELIMINA LE VECCHIE VERSIONI DELLA CACHE
 self.addEventListener("activate", event => {
   event.waitUntil(
     (async () => {
@@ -40,6 +42,7 @@ self.addEventListener("activate", event => {
   );
 });
 
+// GESTIONE DELLE RICHIESTE
 self.addEventListener("fetch", event => {
   const request = event.request;
 
@@ -49,29 +52,26 @@ self.addEventListener("fetch", event => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Le API non devono mai essere salvate nella cache
-  if (url.pathname.startsWith("/api/")) {
+  // API e pagina amministrativa: mai usare la cache.
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname === "/gestione" ||
+    url.pathname === "/gestione/"
+  ) {
     event.respondWith(
       fetch(request, { cache: "no-store" })
     );
     return;
   }
 
-  // Cache per i file pubblici dell'applicazione
+  // File pubblici: utilizza la nuova cache.
   event.respondWith(
     (async () => {
       const cached = await caches.match(request);
 
       if (cached) return cached;
 
-      const response = await fetch(request);
-
-      if (response.ok) {
-        const cache = await caches.open(CACHE);
-        await cache.put(request, response.clone());
-      }
-
-      return response;
+      return fetch(request);
     })()
   );
 });
