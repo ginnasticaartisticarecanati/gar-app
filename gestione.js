@@ -2,429 +2,370 @@
 (() => {
   "use strict";
 
-  // Gestione GAR viene caricata esclusivamente su /gestione
+  // ==========================================
+  // GAR APP - PORTALE AMMINISTRATIVO PRIVATO
+  // ==========================================
+
   const currentPath = location.pathname.replace(/\/+$/, "");
 
+  // Non eseguire questo codice sul sito pubblico.
   if (currentPath !== "/gestione") return;
 
   const main = document.querySelector("main");
+
   if (!main) return;
 
-  // Nasconde la navigazione pubblica nella pagina amministrativa
-  const nav = document.getElementById("mainNav");
-  const menu = document.getElementById("menuToggle");
+  document.title = "Gestione GAR - Area riservata";
+
+  // Nasconde intestazione e footer pubblici.
+  const header = document.querySelector("header.topbar");
   const footer = document.querySelector("footer");
-  const brand = document.querySelector(".brand");
 
-  if (nav) nav.hidden = true;
-  if (menu) menu.hidden = true;
+  if (header) header.hidden = true;
   if (footer) footer.hidden = true;
-  if (brand) brand.href = "/";
 
-  document.body.classList.add("gar-admin-body");
+  let currentEmail = "";
+  let items = [];
+  let selectedSection = "";
+  let editingItem = null;
 
-  const adminStyle = document.createElement("style");
+  const sections = [
+    ["bacheca", "Bacheca e comunicazioni"],
+    ["moduli", "Moduli Google"],
+    ["eventi", "Eventi"],
+    ["documenti", "Documenti"],
+    ["orari", "Orari"],
+    ["corsi", "Corsi"],
+    ["faq", "FAQ"],
+    ["staff", "Staff"]
+  ];
 
-  adminStyle.textContent = `
-    body.gar-admin-body {
-      background:#071629;
-      color:#edf3f9;
+  // ==========================================
+  // GRAFICA RISERVATA
+  // ==========================================
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    body {
+      background:#071629 !important;
+    }
+
+    #gestioneRoot {
       min-height:100vh;
-    }
-
-    body.gar-admin-body main {
-      max-width:none;
-      padding:0;
-      min-height:calc(100vh - 82px);
-    }
-
-    body.gar-admin-body .topbar {
-      border-bottom:1px solid rgba(216,182,106,.25);
-    }
-
-    #garAdminApp {
-      min-height:calc(100vh - 82px);
-      display:grid;
-      grid-template-columns:245px minmax(0,1fr);
+      color:#edf3f9;
       background:#071629;
+      font-family:inherit;
     }
 
-    #garAdminApp * {
+    #gestioneRoot * {
       box-sizing:border-box;
     }
 
-    .ga-sidebar {
-      background:#091c31;
-      border-right:1px solid rgba(216,182,106,.18);
-      padding:26px 16px;
-    }
-
-    .ga-brand {
-      padding:4px 10px 24px;
-      border-bottom:1px solid rgba(255,255,255,.1);
-      margin-bottom:22px;
-    }
-
-    .ga-brand strong {
-      display:block;
-      color:#f0d79e;
-      letter-spacing:2px;
-      font-size:15px;
-    }
-
-    .ga-brand small {
-      color:#96a9bd;
-      display:block;
-      margin-top:4px;
-    }
-
-    .ga-nav-title {
-      color:#8198af;
-      font-size:10px;
-      letter-spacing:1.6px;
-      text-transform:uppercase;
-      font-weight:800;
-      padding:10px 12px;
-    }
-
-    .ga-nav {
-      display:grid;
-      gap:6px;
-    }
-
-    .ga-nav button {
-      text-align:left;
-      border:1px solid transparent;
-      color:#cfdae5;
-      background:transparent;
-      padding:11px 12px;
-      border-radius:10px;
-      cursor:pointer;
-      font:inherit;
-      font-size:13px;
-      width:100%;
-    }
-
-    .ga-nav button:hover,
-    .ga-nav button.active {
-      background:rgba(216,182,106,.12);
-      color:#f0d79e;
-      border-color:rgba(216,182,106,.2);
-    }
-
-    .ga-main {
-      min-width:0;
-      padding:30px clamp(18px,4vw,48px) 55px;
-    }
-
-    .ga-top {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:18px;
-      flex-wrap:wrap;
-      padding-bottom:22px;
-      border-bottom:1px solid rgba(255,255,255,.1);
-      margin-bottom:28px;
-    }
-
-    .ga-top h1 {
-      font-size:clamp(25px,3vw,34px);
-      color:#f0d79e;
-      margin:0;
-    }
-
-    .ga-top p {
-      color:#9db0c4;
-      font-size:13px;
-      margin:5px 0 0;
-    }
-
-    .ga-account {
-      font-size:12px;
-      color:#c8d6e4;
-      overflow-wrap:anywhere;
-    }
-
-    .ga-button {
-      border:1px solid rgba(216,182,106,.45);
-      background:rgba(216,182,106,.1);
-      color:#f0d79e;
-      padding:10px 15px;
-      border-radius:10px;
-      font:inherit;
-      font-size:13px;
-      font-weight:750;
-      cursor:pointer;
-    }
-
-    .ga-button:hover {
-      background:rgba(216,182,106,.2);
-    }
-
-    .ga-button.primary {
-      background:#d8b66a;
-      color:#102642;
-      border-color:#d8b66a;
-    }
-
-    .ga-button.danger {
-      color:#ffb5ad;
-      border-color:rgba(255,120,110,.3);
-    }
-
-    .ga-button:disabled {
-      opacity:.5;
-      cursor:wait;
-    }
-
-    .ga-cards {
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:14px;
-      margin-bottom:28px;
-    }
-
-    .ga-card {
-      background:#102b46;
-      border:1px solid rgba(216,182,106,.19);
-      border-radius:15px;
-      padding:19px;
-      min-width:0;
-    }
-
-    .ga-card small {
-      color:#9db0c4;
-      font-size:12px;
-    }
-
-    .ga-card strong {
-      display:block;
-      font-size:27px;
-      color:#f0d79e;
-      margin-top:5px;
-    }
-
-    .ga-panel {
-      background:#0d233b;
-      border:1px solid rgba(216,182,106,.2);
-      border-radius:16px;
-      padding:22px;
-      min-width:0;
-    }
-
-    .ga-panel h2 {
-      color:#f0d79e;
-      margin:0 0 8px;
-      font-size:19px;
-    }
-
-    .ga-panel p {
-      color:#aebdcb;
-      font-size:13px;
-    }
-
-    .ga-toolbar {
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      flex-wrap:wrap;
-      gap:12px;
-      margin-bottom:22px;
-    }
-
-    .ga-toolbar h2 {
-      margin:0;
-      color:#f0d79e;
-      font-size:21px;
-    }
-
-    .ga-list {
-      display:grid;
-      gap:12px;
-    }
-
-    .ga-item {
-      background:#102b46;
-      border:1px solid rgba(255,255,255,.09);
-      border-radius:13px;
-      padding:17px;
-      display:flex;
-      justify-content:space-between;
-      align-items:flex-start;
-      gap:18px;
-      min-width:0;
-    }
-
-    .ga-item-copy {
-      min-width:0;
-      overflow-wrap:anywhere;
-    }
-
-    .ga-item h3 {
-      color:#f0d79e;
-      margin:7px 0;
-      font-size:16px;
-    }
-
-    .ga-item p {
-      color:#aebdcb;
-      margin:4px 0;
-      font-size:12px;
-    }
-
-    .ga-meta {
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-      align-items:center;
-      font-size:11px;
-      color:#b6c7d7;
-    }
-
-    .ga-status {
-      padding:4px 9px;
-      border-radius:30px;
-      background:rgba(255,255,255,.08);
-    }
-
-    .ga-status.pubblicato {
-      background:rgba(81,180,132,.15);
-      color:#9ce3bb;
-    }
-
-    .ga-status.bozza {
-      background:rgba(216,182,106,.13);
-      color:#f0d79e;
-    }
-
-    .ga-item-actions {
-      display:flex;
-      gap:7px;
-      flex-wrap:wrap;
-      flex-shrink:0;
-    }
-
-    .ga-form {
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      gap:15px;
-    }
-
-    .ga-field {
-      display:grid;
-      gap:6px;
-      min-width:0;
-    }
-
-    .ga-field.full {
-      grid-column:1/-1;
-    }
-
-    .ga-field label {
-      color:#cfdae5;
-      font-size:12px;
-      font-weight:700;
-    }
-
-    .ga-field input,
-    .ga-field textarea,
-    .ga-field select {
-      width:100%;
-      background:#071629;
-      color:#edf3f9;
-      border:1px solid #34516e;
-      border-radius:9px;
-      padding:11px 12px;
-      font:inherit;
-      font-size:13px;
-      min-width:0;
-    }
-
-    .ga-field textarea {
-      min-height:125px;
-      resize:vertical;
-    }
-
-    .ga-field input:focus,
-    .ga-field textarea:focus,
-    .ga-field select:focus {
-      outline:2px solid rgba(216,182,106,.45);
-      border-color:#d8b66a;
-    }
-
-    .ga-check {
-      display:flex;
-      gap:9px;
-      align-items:center;
-      color:#cfdae5;
-      font-size:13px;
-    }
-
-    .ga-form-actions {
-      grid-column:1/-1;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:12px;
-      flex-wrap:wrap;
-      margin-top:8px;
-    }
-
-    .ga-empty {
-      text-align:center;
-      padding:40px 15px;
-      color:#9db0c4;
-    }
-
-    .ga-empty strong {
-      display:block;
-      color:#f0d79e;
-      font-size:17px;
-      margin-bottom:8px;
-    }
-
-    .ga-message {
-      padding:12px 15px;
-      border-radius:9px;
-      margin-bottom:18px;
-      background:rgba(81,180,132,.12);
-      color:#a8e8c1;
-      font-size:13px;
-    }
-
-    .ga-message.error {
-      background:rgba(220,100,90,.12);
-      color:#ffb5ad;
-    }
-
-    .ga-login {
+    .gar-login {
       max-width:650px;
-      margin:70px auto;
-      padding:36px 25px;
+      margin:55px auto;
+      padding:35px 22px;
       text-align:center;
       background:#102b46;
       border:1px solid rgba(216,182,106,.3);
       border-radius:20px;
     }
 
-    .ga-login h1 {
+    .gar-login h1 {
       color:#f0d79e;
       font-size:30px;
     }
 
-    .ga-login p {
+    .gar-login p {
       color:#b6c7d7;
     }
 
-    .ga-login-button {
+    .gar-google-button {
       display:flex;
+      align-items:center;
       justify-content:center;
+      margin:28px auto;
       min-height:45px;
-      margin:27px auto 15px;
     }
 
-    .ga-back {
+    .gar-layout {
+      display:grid;
+      grid-template-columns:245px minmax(0,1fr);
+      min-height:100vh;
+    }
+
+    .gar-sidebar {
+      background:#091c31;
+      border-right:1px solid rgba(216,182,106,.2);
+      padding:25px 15px;
+    }
+
+    .gar-brand {
+      padding:8px 10px 24px;
+      border-bottom:1px solid rgba(255,255,255,.1);
+      margin-bottom:20px;
+    }
+
+    .gar-brand strong {
+      display:block;
+      color:#f0d79e;
+      font-size:16px;
+      letter-spacing:2px;
+    }
+
+    .gar-brand small {
+      display:block;
+      color:#96a9bd;
+      margin-top:5px;
+    }
+
+    .gar-menu {
+      display:grid;
+      gap:6px;
+    }
+
+    .gar-menu button {
+      text-align:left;
+      background:transparent;
+      border:1px solid transparent;
+      color:#cfdae5;
+      padding:12px;
+      border-radius:9px;
+      font:inherit;
+      font-size:13px;
+      cursor:pointer;
+    }
+
+    .gar-menu button.active,
+    .gar-menu button:hover {
+      background:rgba(216,182,106,.12);
+      color:#f0d79e;
+      border-color:rgba(216,182,106,.2);
+    }
+
+    .gar-main {
+      min-width:0;
+      padding:30px clamp(16px,4vw,48px);
+    }
+
+    .gar-top {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:15px;
+      flex-wrap:wrap;
+      padding-bottom:22px;
+      border-bottom:1px solid rgba(255,255,255,.1);
+      margin-bottom:25px;
+    }
+
+    .gar-top h1 {
+      color:#f0d79e;
+      font-size:30px;
+      margin:0;
+    }
+
+    .gar-top p {
+      color:#9db0c4;
+      font-size:13px;
+      margin:6px 0 0;
+    }
+
+    .gar-account {
+      color:#c8d6e4;
+      font-size:12px;
+      overflow-wrap:anywhere;
+    }
+
+    .gar-counters {
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:13px;
+      margin-bottom:25px;
+    }
+
+    .gar-counter {
+      background:#102b46;
+      border:1px solid rgba(216,182,106,.2);
+      padding:18px;
+      border-radius:13px;
+    }
+
+    .gar-counter small {
+      color:#9db0c4;
+    }
+
+    .gar-counter strong {
+      display:block;
+      color:#f0d79e;
+      font-size:27px;
+      margin-top:6px;
+    }
+
+    .gar-panel {
+      background:#0d233b;
+      border:1px solid rgba(216,182,106,.2);
+      border-radius:15px;
+      padding:21px;
+    }
+
+    .gar-heading {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:12px;
+      margin-bottom:20px;
+    }
+
+    .gar-heading h2 {
+      color:#f0d79e;
+      font-size:20px;
+      margin:0;
+    }
+
+    .gar-button {
+      background:rgba(216,182,106,.1);
+      color:#f0d79e;
+      border:1px solid rgba(216,182,106,.4);
+      padding:10px 14px;
+      border-radius:9px;
+      font:inherit;
+      font-size:12px;
+      font-weight:750;
+      cursor:pointer;
+    }
+
+    .gar-button.primary {
+      background:#d8b66a;
+      color:#102642;
+      border-color:#d8b66a;
+    }
+
+    .gar-button:disabled {
+      opacity:.5;
+      cursor:wait;
+    }
+
+    .gar-list {
+      display:grid;
+      gap:12px;
+    }
+
+    .gar-item {
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:15px;
+      padding:16px;
+      background:#102b46;
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:12px;
+    }
+
+    .gar-item h3 {
+      color:#f0d79e;
+      font-size:16px;
+      margin:8px 0;
+    }
+
+    .gar-item p {
+      font-size:12px;
+      color:#aebdcb;
+      overflow-wrap:anywhere;
+    }
+
+    .gar-item-actions {
+      display:flex;
+      flex-wrap:wrap;
+      gap:7px;
+      flex-shrink:0;
+    }
+
+    .gar-status {
+      color:#f0d79e;
+      background:rgba(216,182,106,.12);
+      border-radius:20px;
+      padding:4px 9px;
+      font-size:11px;
+    }
+
+    .gar-status.pubblicato {
+      background:rgba(81,180,132,.15);
+      color:#9ce3bb;
+    }
+
+    .gar-form {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:14px;
+    }
+
+    .gar-field {
+      display:grid;
+      gap:6px;
+      min-width:0;
+    }
+
+    .gar-field.full {
+      grid-column:1/-1;
+    }
+
+    .gar-field label {
+      font-size:12px;
+      color:#cfdae5;
+      font-weight:700;
+    }
+
+    .gar-field input,
+    .gar-field textarea,
+    .gar-field select {
+      width:100%;
+      background:#071629;
+      color:#edf3f9;
+      border:1px solid #34516e;
+      border-radius:8px;
+      padding:11px;
+      font:inherit;
+      font-size:13px;
+    }
+
+    .gar-field textarea {
+      min-height:120px;
+      resize:vertical;
+    }
+
+    .gar-form-actions {
+      grid-column:1/-1;
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:8px;
+    }
+
+    .gar-empty {
+      padding:35px 12px;
+      text-align:center;
+      color:#9db0c4;
+    }
+
+    .gar-alert {
+      margin-bottom:15px;
+      padding:12px;
+      background:rgba(81,180,132,.12);
+      color:#a8e8c1;
+      border-radius:9px;
+      font-size:13px;
+    }
+
+    .gar-alert.error {
+      background:rgba(220,100,90,.12);
+      color:#ffb5ad;
+    }
+
+    .gar-back {
       display:inline-block;
       margin-top:20px;
       color:#f0d79e;
@@ -433,112 +374,149 @@
     }
 
     @media(max-width:850px) {
-      #garAdminApp {
+      .gar-layout {
         grid-template-columns:1fr;
       }
 
-      .ga-sidebar {
-        padding:15px;
+      .gar-sidebar {
         border-right:0;
         border-bottom:1px solid rgba(216,182,106,.2);
       }
 
-      .ga-nav {
+      .gar-menu {
         display:flex;
         overflow-x:auto;
       }
 
-      .ga-nav button {
-        width:auto;
+      .gar-menu button {
         white-space:nowrap;
       }
 
-      .ga-nav-title {
-        display:none;
-      }
-
-      .ga-cards {
+      .gar-counters {
         grid-template-columns:1fr;
       }
     }
 
     @media(max-width:580px) {
-      .ga-main {
-        padding:22px 14px 40px;
+      .gar-main {
+        padding:20px 12px;
       }
 
-      .ga-item {
-        display:block;
-      }
-
-      .ga-item-actions {
-        margin-top:13px;
-      }
-
-      .ga-form {
+      .gar-form {
         grid-template-columns:1fr;
       }
 
-      .ga-field.full,
-      .ga-form-actions {
+      .gar-field.full,
+      .gar-form-actions {
         grid-column:1;
       }
 
-      .ga-login {
-        margin:30px 12px;
-        padding:26px 16px;
+      .gar-item {
+        display:block;
+      }
+
+      .gar-item-actions {
+        margin-top:12px;
       }
     }
   `;
 
-  document.head.appendChild(adminStyle);
+  document.head.appendChild(style);
 
   // ==========================================
-  // ELEMENTI PRINCIPALI
+  // FUNZIONI DI UTILITÀ
   // ==========================================
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&":"&amp;",
+      "<":"&lt;",
+      ">":"&gt;",
+      '"':"&quot;",
+      "'":"&#39;"
+    })[char]);
+  }
 
   function setStatus(message) {
-    const target = document.getElementById("gaLoginStatus");
+    const target = document.getElementById("garLoginStatus");
     if (target) target.textContent = message;
   }
 
+  function showAlert(message, error = false) {
+    const target = document.getElementById("garAlert");
+    if (!target) return;
+
+    target.textContent = message;
+    target.className = error
+      ? "gar-alert error"
+      : "gar-alert";
+    target.hidden = false;
+  }
+
+  function sectionName(value) {
+    return sections.find(section => section[0] === value)?.[1] || value;
+  }
+
+  // ==========================================
+  // PAGINA DI ACCESSO
+  // ==========================================
+
   function showLogin() {
     main.innerHTML = `
-      <section class="ga-login">
+      <section class="gar-login">
+
         <img
           src="/gar-logo.png"
           alt="Ginnastica Artistica Recanati"
-          style="width:92px;height:92px;object-fit:contain;background:white;border-radius:50%;padding:7px"
-        >
+          style="
+            width:90px;
+            height:90px;
+            object-fit:contain;
+            background:white;
+            border-radius:50%;
+            padding:7px;
+          ">
 
-        <p style="color:#d8b66a;letter-spacing:2px;font-size:11px;font-weight:800">
+        <p style="
+          color:#d8b66a;
+          font-weight:800;
+          letter-spacing:2px;
+          font-size:11px;
+        ">
           AREA AMMINISTRATIVA RISERVATA
         </p>
 
         <h1>Gestione GAR</h1>
 
         <p>
-          La segreteria digitale della Ginnastica Artistica Recanati.
-          Accedi con l'account Google autorizzato.
+          La segreteria digitale della
+          Ginnastica Artistica Recanati.
         </p>
 
-        <div id="gaGoogleButton" class="ga-login-button"></div>
+        <div
+          id="garGoogleButton"
+          class="gar-google-button">
+        </div>
 
-        <p id="gaLoginStatus" role="status" aria-live="polite">
+        <p id="garLoginStatus" role="status" aria-live="polite">
           Preparazione accesso...
         </p>
 
-        <a class="ga-back" href="/">
+        <a class="gar-back" href="/">
           ← Torna a GAR APP Famiglie
         </a>
       </section>
     `;
   }
 
+  // ==========================================
+  // CONTROLLO SESSIONE
+  // ==========================================
+
   async function checkSession() {
     const response = await fetch("/api/auth/me", {
-      credentials: "same-origin",
-      cache: "no-store"
+      credentials:"same-origin",
+      cache:"no-store"
     });
 
     if (!response.ok) return null;
@@ -548,28 +526,24 @@
     return data.authenticated ? data.email : null;
   }
 
+  // ==========================================
+  // CARICAMENTO GOOGLE
+  // ==========================================
+
   function loadGoogleScript() {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve,reject) => {
+
       if (window.google?.accounts?.id) {
         resolve();
         return;
       }
 
-      const existing = document.querySelector(
-        'script[data-gar-google="true"]'
-      );
-
-      if (existing) {
-        existing.addEventListener("load", resolve, { once:true });
-        existing.addEventListener("error", reject, { once:true });
-        return;
-      }
-
       const script = document.createElement("script");
+
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       script.defer = true;
-      script.dataset.garGoogle = "true";
+
       script.onload = resolve;
       script.onerror = reject;
 
@@ -577,56 +551,14 @@
     });
   }
 
-  async function receiveGoogleCredential(response) {
-    if (!response?.credential) {
-      setStatus("Credenziale Google non ricevuta.");
-      return;
-    }
-
-    setStatus("Verifica dell'account in corso...");
-
-    try {
-      const result = await fetch("/api/auth/google", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: {
-          "Content-Type":"application/json"
-        },
-        body: JSON.stringify({
-          credential:response.credential
-        })
-      });
-
-      const data = await result.json();
-
-      if (!result.ok) {
-        setStatus(data.error || "Account non autorizzato.");
-        return;
-      }
-
-      const email = await checkSession();
-
-      if (!email) {
-        setStatus("Sessione non verificata. Riprova.");
-        return;
-      }
-
-      await showDashboard(email);
-
-    } catch {
-      setStatus("Errore di collegamento. Riprova.");
-    }
-  }
-
-  async function initializeLogin() {
+  async function startGoogleLogin() {
     try {
       setStatus("Preparazione accesso Google...");
 
       const [configResponse, nonceResponse] =
         await Promise.all([
-          fetch("/api/auth/config", { cache:"no-store" }),
-          fetch("/api/auth/nonce", { cache:"no-store" })
+          fetch("/api/auth/config", {cache:"no-store"}),
+          fetch("/api/auth/nonce", {cache:"no-store"})
         ]);
 
       if (!configResponse.ok || !nonceResponse.ok) {
@@ -647,7 +579,7 @@
       });
 
       window.google.accounts.id.renderButton(
-        document.getElementById("gaGoogleButton"),
+        document.getElementById("garGoogleButton"),
         {
           type:"standard",
           theme:"outline",
@@ -667,57 +599,53 @@
     }
   }
 
+  async function receiveGoogleCredential(response) {
+    if (!response?.credential) {
+      setStatus("Credenziale Google non ricevuta.");
+      return;
+    }
+
+    setStatus("Verifica dell'account in corso...");
+
+    try {
+      const result = await fetch("/api/auth/google", {
+        method:"POST",
+        credentials:"same-origin",
+        cache:"no-store",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          credential:response.credential
+        })
+      });
+
+      const data = await result.json();
+
+      if (!result.ok) {
+        setStatus(data.error || "Account non autorizzato.");
+        return;
+      }
+
+      currentEmail = await checkSession();
+
+      if (!currentEmail) {
+        setStatus("Sessione non verificata. Riprova.");
+        return;
+      }
+
+      await showDashboard();
+
+    } catch {
+      setStatus("Errore di collegamento. Riprova.");
+    }
+  }
+
   // ==========================================
-  // DASHBOARD E GESTIONE CONTENUTI
+  // LETTURA CONTENUTI DAL DATABASE
   // ==========================================
-
-  const sections = [
-    ["", "Tutti i contenuti"],
-    ["bacheca", "Bacheca e comunicazioni"],
-    ["moduli", "Moduli Google"],
-    ["eventi", "Eventi"],
-    ["documenti", "Documenti"],
-    ["orari", "Orari"],
-    ["corsi", "Corsi"],
-    ["faq", "FAQ"],
-    ["staff", "Staff"]
-  ];
-
-  const state = {
-    email:"",
-    section:"",
-    items:[],
-    editing:null,
-    message:""
-  };
-
-  function escapeHtml(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#39;"
-    })[char]);
-  }
-
-  function labelFor(section) {
-    return sections.find(item => item[0] === section)?.[1] || section;
-  }
-
-  function showMessage(message, error = false) {
-    const target = document.getElementById("gaMessage");
-    if (!target) return;
-
-    target.textContent = message;
-    target.className = error
-      ? "ga-message error"
-      : "ga-message";
-  }
 
   async function loadItems() {
-    const query = state.section
-      ? "?section=" + encodeURIComponent(state.section)
+    const query = selectedSection
+      ? "?section=" + encodeURIComponent(selectedSection)
       : "";
 
     const response = await fetch(
@@ -729,157 +657,201 @@
     );
 
     if (!response.ok) {
-      throw new Error("Non è stato possibile leggere i contenuti.");
+      throw new Error("Impossibile leggere i contenuti.");
     }
 
     const data = await response.json();
-    state.items = data.items || [];
+    items = data.items || [];
   }
 
-  function renderDashboard() {
-    main.innerHTML = `
-      <div id="garAdminApp">
+  // ==========================================
+  // DASHBOARD
+  // ==========================================
 
-        <aside class="ga-sidebar">
-          <div class="ga-brand">
+  async function showDashboard() {
+    main.innerHTML = `
+      <div class="gar-layout">
+
+        <aside class="gar-sidebar">
+
+          <div class="gar-brand">
             <strong>GESTIONE GAR</strong>
             <small>Area amministrativa riservata</small>
           </div>
 
-          <div class="ga-nav-title">GESTIONE CONTENUTI</div>
-
-          <nav class="ga-nav" id="gaNavigation">
+          <nav class="gar-menu">
             ${sections.map(([key,label]) => `
               <button
                 type="button"
                 data-section="${key}"
-                class="${state.section === key ? "active" : ""}">
+                class="${selectedSection === key ? "active" : ""}">
                 ${label}
               </button>
             `).join("")}
           </nav>
+
         </aside>
 
-        <section class="ga-main">
+        <section class="gar-main">
 
-          <div class="ga-top">
+          <div class="gar-top">
             <div>
               <h1>La tua segreteria digitale</h1>
-              <p>Gestisci i contenuti che vedranno le famiglie.</p>
+              <p>Gestisci le informazioni destinate alle famiglie.</p>
             </div>
 
-            <div>
-              <div class="ga-account" id="gaAdminEmail"></div>
-              <a
-                href="/"
-                style="color:#d8b66a;font-size:12px">
+            <div class="gar-account">
+              ${escapeHtml(currentEmail)}
+              <br>
+              <a href="/" style="color:#d8b66a">
                 Apri GAR APP pubblica ↗
               </a>
             </div>
           </div>
 
-          <div class="ga-cards" id="gaCounters"></div>
+          <div class="gar-counters" id="garCounters"></div>
 
-          <div id="gaMessage" style="display:none"></div>
+          <div id="garAlert" class="gar-alert" hidden></div>
 
-          <section class="ga-panel" id="gaAdminView"></section>
+          <section class="gar-panel" id="garContentPanel"></section>
 
-          <p style="
-            color:#7f95aa;
-            font-size:11px;
-            margin-top:24px;
-            text-align:right;
-          ">
-            GAR APP · Ginnastica Artistica Recanati
-            <button
-              type="button"
-              class="ga-button"
-              data-action="logout">
-              Esci
+          <div style="text-align:right;margin-top:24px">
+            <button type="button" class="gar-button" data-action="logout">
+              Esci dal gestionale
             </button>
-          </p>
+          </div>
 
         </section>
+
       </div>
     `;
 
-    document.getElementById("gaAdminEmail").textContent =
-      state.email;
-
-    renderView();
-    loadAndRender();
+    await refreshDashboard();
   }
 
-  async function loadAndRender() {
+  async function refreshDashboard() {
     try {
       await loadItems();
       renderCounters();
-      renderView();
+      renderContentPanel();
     } catch (error) {
-      showMessage(error.message, true);
+      showAlert(error.message,true);
     }
   }
 
   function renderCounters() {
-    const target = document.getElementById("gaCounters");
-    if (!target) return;
+    const target = document.getElementById("garCounters");
 
-    const published = state.items.filter(
+    const published = items.filter(
       item => item.status === "pubblicato"
     ).length;
 
-    const drafts = state.items.filter(
+    const drafts = items.filter(
       item => item.status === "bozza"
     ).length;
 
     target.innerHTML = `
-      <div class="ga-card">
-        <small>Contenuti caricati</small>
-        <strong>${state.items.length}</strong>
+      <div class="gar-counter">
+        <small>Contenuti totali</small>
+        <strong>${items.length}</strong>
       </div>
 
-      <div class="ga-card">
+      <div class="gar-counter">
         <small>Pubblicati</small>
         <strong>${published}</strong>
       </div>
 
-      <div class="ga-card">
+      <div class="gar-counter">
         <small>Bozze</small>
         <strong>${drafts}</strong>
       </div>
     `;
   }
 
-  function renderView() {
-    const target = document.getElementById("gaAdminView");
-    if (!target) return;
+  // ==========================================
+  // ELENCO CONTENUTI
+  // ==========================================
 
-    const title = labelFor(state.section);
+  function renderContentPanel() {
+    const target = document.getElementById("garContentPanel");
 
     target.innerHTML = `
-      <div class="ga-toolbar">
-        <h2>${escapeHtml(title)}</h2>
+      <div class="gar-heading">
+        <h2>${escapeHtml(sectionName(selectedSection) || "Tutti i contenuti")}</h2>
 
         <button
           type="button"
-          class="ga-button primary"
+          class="gar-button primary"
           data-action="new">
           + Nuovo contenuto
         </button>
       </div>
 
-      ${state.editing !== null ? editorMarkup() : ""}
+      <div id="garEditor"></div>
 
-      <div class="ga-list">
-        ${state.items.length
-          ? state.items.map(item => itemMarkup(item)).join("")
+      <div class="gar-list">
+        ${items.length
+          ? items.map(item => `
+            <article class="gar-item">
+
+              <div style="min-width:0;overflow-wrap:anywhere">
+
+                <div style="
+                  display:flex;
+                  gap:8px;
+                  flex-wrap:wrap;
+                  align-items:center;
+                  font-size:11px;
+                ">
+                  <span class="gar-status ${escapeHtml(item.status)}">
+                    ${escapeHtml(item.status)}
+                  </span>
+
+                  <span style="color:#aebdcb">
+                    ${escapeHtml(sectionName(item.section))}
+                  </span>
+
+                  ${item.category
+                    ? `<span style="color:#aebdcb">· ${escapeHtml(item.category)}</span>`
+                    : ""}
+                </div>
+
+                <h3>${escapeHtml(item.title)}</h3>
+                <p>${escapeHtml(item.summary || "Nessuna descrizione")}</p>
+
+              </div>
+
+              <div class="gar-item-actions">
+
+                <button
+                  type="button"
+                  class="gar-button"
+                  data-edit="${escapeHtml(item.id)}">
+                  Modifica
+                </button>
+
+                <button
+                  type="button"
+                  class="gar-button"
+                  data-toggle="${escapeHtml(item.id)}">
+                  ${item.status === "pubblicato" ? "Rendi bozza" : "Pubblica"}
+                </button>
+
+                <button
+                  type="button"
+                  class="gar-button"
+                  data-archive="${escapeHtml(item.id)}">
+                  Archivia
+                </button>
+
+              </div>
+
+            </article>
+          `).join("")
           : `
-            <div class="ga-empty">
+            <div class="gar-empty">
               <strong>Ancora nessun contenuto</strong>
-              Qui compariranno i contenuti che creerai
-              dal pannello di gestione.
-              <br><br>
-              Premi «Nuovo contenuto» per iniziare.
+              Qui compariranno le comunicazioni che creerai.
             </div>
           `
         }
@@ -887,195 +859,153 @@
     `;
   }
 
-  function itemMarkup(item) {
-    const status = item.status || "bozza";
+  // ==========================================
+  // MODULO NUOVO / MODIFICA CONTENUTO
+  // ==========================================
 
-    return `
-      <article class="ga-item">
-        <div class="ga-item-copy">
-          <div class="ga-meta">
-            <span class="ga-status ${escapeHtml(status)}">
-              ${escapeHtml(status)}
-            </span>
-            <span>${escapeHtml(labelFor(item.section))}</span>
-            ${item.category
-              ? `<span>· ${escapeHtml(item.category)}</span>`
-              : ""}
-          </div>
+  function openEditor(item = null) {
+    editingItem = item;
+    renderContentPanel();
 
-          <h3>${escapeHtml(item.title)}</h3>
-          <p>${escapeHtml(item.summary || "Nessuna descrizione")}</p>
-          ${item.link_url
-            ? `<p>Link: ${escapeHtml(item.link_url)}</p>`
-            : ""}
-        </div>
+    const target = document.getElementById("garEditor");
+    const data = item || {};
 
-        <div class="ga-item-actions">
-          <button
-            type="button"
-            class="ga-button"
-            data-edit="${escapeHtml(item.id)}">
-            Modifica
-          </button>
+    target.innerHTML = `
+      <form id="garContentForm" class="gar-panel" style="margin-bottom:20px">
 
-          <button
-            type="button"
-            class="ga-button"
-            data-toggle="${escapeHtml(item.id)}">
-            ${status === "pubblicato" ? "Metti in bozza" : "Pubblica"}
-          </button>
-        </div>
-      </article>
-    `;
-  }
-
-  function editorMarkup() {
-    const item = state.editing || {};
-
-    return `
-      <form class="ga-panel" id="gaContentForm" style="margin-bottom:24px">
-
-        <div class="ga-toolbar">
-          <h2>${item.id ? "Modifica contenuto" : "Nuovo contenuto"}</h2>
-
-          <button
-            type="button"
-            class="ga-button"
-            data-action="cancel">
+        <div class="gar-heading">
+          <h2>${item ? "Modifica contenuto" : "Nuovo contenuto"}</h2>
+          <button type="button" class="gar-button" data-action="cancel">
             Chiudi
           </button>
         </div>
 
-        <div class="ga-form">
+        <div class="gar-form">
 
-          <div class="ga-field">
-            <label for="gaSection">Sezione</label>
-            <select id="gaSection" name="section" required>
-              ${sections.filter(([key]) => key).map(([key,label]) => `
+          <div class="gar-field">
+            <label for="garSection">Sezione *</label>
+            <select id="garSection" name="section" required>
+              ${sections.map(([key,label]) => `
                 <option
                   value="${key}"
-                  ${item.section === key ? "selected" : ""}>
+                  ${data.section === key ? "selected" : ""}>
                   ${label}
                 </option>
               `).join("")}
             </select>
           </div>
 
-          <div class="ga-field">
-            <label for="gaCategory">Categoria</label>
+          <div class="gar-field">
+            <label for="garCategory">Categoria</label>
             <input
-              id="gaCategory"
+              id="garCategory"
               name="category"
-              value="${escapeHtml(item.category || "")}"
-              placeholder="Es. Saggi, Kit societario, Orari">
+              maxlength="80"
+              value="${escapeHtml(data.category || "")}"
+              placeholder="Es. Saggi, Kit societario">
           </div>
 
-          <div class="ga-field full">
-            <label for="gaTitle">Titolo *</label>
+          <div class="gar-field full">
+            <label for="garTitle">Titolo *</label>
             <input
-              id="gaTitle"
+              id="garTitle"
               name="title"
               required
               maxlength="180"
-              value="${escapeHtml(item.title || "")}"
-              placeholder="Titolo della comunicazione">
+              value="${escapeHtml(data.title || "")}">
           </div>
 
-          <div class="ga-field full">
-            <label for="gaSummary">Descrizione breve</label>
+          <div class="gar-field full">
+            <label for="garSummary">Descrizione breve</label>
             <input
-              id="gaSummary"
+              id="garSummary"
               name="summary"
               maxlength="500"
-              value="${escapeHtml(item.summary || "")}"
-              placeholder="Testo di anteprima per le famiglie">
+              value="${escapeHtml(data.summary || "")}">
           </div>
 
-          <div class="ga-field full">
-            <label for="gaBody">Testo completo</label>
-            <textarea
-              id="gaBody"
-              name="body"
-              placeholder="Scrivi qui il contenuto completo...">${escapeHtml(item.body || "")}</textarea>
+          <div class="gar-field full">
+            <label for="garBody">Testo completo</label>
+            <textarea id="garBody" name="body">${escapeHtml(data.body || "")}</textarea>
           </div>
 
-          <div class="ga-field full">
-            <label for="gaLink">Link esterno (Google Moduli, TeamArtist, ecc.)</label>
+          <div class="gar-field full">
+            <label for="garLink">Link esterno (Google Moduli, TeamArtist, ecc.)</label>
             <input
-              id="gaLink"
+              id="garLink"
               name="link_url"
               type="url"
-              value="${escapeHtml(item.link_url || "")}"
+              value="${escapeHtml(data.link_url || "")}"
               placeholder="https://...">
           </div>
 
-          <div class="ga-field full">
-            <label for="gaImage">Link immagine (facoltativo)</label>
+          <div class="gar-field full">
+            <label for="garImage">Link immagine (facoltativo)</label>
             <input
-              id="gaImage"
+              id="garImage"
               name="image_url"
               type="url"
-              value="${escapeHtml(item.image_url || "")}"
+              value="${escapeHtml(data.image_url || "")}"
               placeholder="https://...">
           </div>
 
-          <div class="ga-field">
-            <label for="gaEventDate">Data evento</label>
+          <div class="gar-field">
+            <label for="garEventDate">Data evento</label>
             <input
-              id="gaEventDate"
+              id="garEventDate"
               name="event_date"
               type="date"
-              value="${escapeHtml(item.event_date || "")}">
+              value="${escapeHtml(data.event_date || "")}">
           </div>
 
-          <div class="ga-field">
-            <label for="gaExpires">Data di scadenza</label>
+          <div class="gar-field">
+            <label for="garExpires">Scadenza contenuto</label>
             <input
-              id="gaExpires"
+              id="garExpires"
               name="expires_at"
               type="date"
-              value="${escapeHtml(item.expires_at || "")}">
+              value="${escapeHtml(data.expires_at || "")}">
           </div>
 
-          <div class="ga-field">
-            <label for="gaStatus">Stato</label>
-            <select name="status" id="gaStatus">
-              <option value="bozza" ${item.status === "bozza" || !item.status ? "selected" : ""}>Salva come bozza</option>
-              <option value="pubblicato" ${item.status === "pubblicato" ? "selected" : ""}>Pubblica per le famiglie</option>
-              <option value="archiviato" ${item.status === "archiviato" ? "selected" : ""}>Archivia</option>
+          <div class="gar-field">
+            <label for="garStatus">Pubblicazione</label>
+            <select id="garStatus" name="status">
+              <option value="bozza" ${data.status === "bozza" || !data.status ? "selected" : ""}>Salva come bozza</option>
+              <option value="pubblicato" ${data.status === "pubblicato" ? "selected" : ""}>Pubblica per le famiglie</option>
+              <option value="archiviato" ${data.status === "archiviato" ? "selected" : ""}>Archivia</option>
             </select>
           </div>
 
-          <div class="ga-field">
-            <label for="gaOrder">Ordine di visualizzazione</label>
+          <div class="gar-field">
+            <label for="garOrder">Ordine visualizzazione</label>
             <input
-              id="gaOrder"
+              id="garOrder"
               name="sort_order"
               type="number"
-              value="${Number(item.sort_order || 0)}">
+              value="${Number(data.sort_order || 0)}">
           </div>
 
-          <div class="ga-field full">
-            <label class="ga-check">
+          <div class="gar-field full">
+            <label style="display:flex;gap:8px;align-items:center">
               <input
                 type="checkbox"
                 name="featured"
-                ${item.featured ? "checked" : ""}>
+                ${data.featured ? "checked" : ""}>
               Metti in primo piano
             </label>
           </div>
 
-          <div class="ga-form-actions">
+          <div class="gar-form-actions">
             <button
               type="button"
-              class="ga-button"
+              class="gar-button"
               data-action="cancel">
               Annulla
             </button>
 
             <button
               type="submit"
-              class="ga-button primary">
+              class="gar-button primary">
               Salva contenuto
             </button>
           </div>
@@ -1085,47 +1015,42 @@
     `;
   }
 
-  function openEditor(item = null) {
-    state.editing = item;
-    renderView();
-  }
+  // ==========================================
+  // SALVATAGGIO NEL DATABASE
+  // ==========================================
 
   async function saveContent(form) {
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     button.textContent = "Salvataggio...";
 
-    const formData = new FormData(form);
+    const values = new FormData(form);
 
     const data = {
-      section:formData.get("section"),
-      category:formData.get("category"),
-      title:formData.get("title"),
-      summary:formData.get("summary"),
-      body:formData.get("body"),
-      link_url:formData.get("link_url"),
-      image_url:formData.get("image_url"),
-      event_date:formData.get("event_date"),
-      expires_at:formData.get("expires_at"),
-      status:formData.get("status"),
-      featured:formData.has("featured"),
-      sort_order:Number(formData.get("sort_order") || 0)
+      section:values.get("section"),
+      category:values.get("category"),
+      title:values.get("title"),
+      summary:values.get("summary"),
+      body:values.get("body"),
+      link_url:values.get("link_url"),
+      image_url:values.get("image_url"),
+      event_date:values.get("event_date"),
+      expires_at:values.get("expires_at"),
+      status:values.get("status"),
+      featured:values.has("featured"),
+      sort_order:Number(values.get("sort_order") || 0)
     };
 
     try {
-      const editing = state.editing;
-
       const response = await fetch(
-        editing
-          ? "/api/admin/content/" + encodeURIComponent(editing.id)
+        editingItem
+          ? "/api/admin/content/" + encodeURIComponent(editingItem.id)
           : "/api/admin/content",
         {
-          method:editing ? "PUT" : "POST",
+          method:editingItem ? "PUT" : "POST",
           credentials:"same-origin",
           cache:"no-store",
-          headers:{
-            "Content-Type":"application/json"
-          },
+          headers:{"Content-Type":"application/json"},
           body:JSON.stringify(data)
         }
       );
@@ -1136,28 +1061,32 @@
         throw new Error(result.error || "Salvataggio non riuscito.");
       }
 
-      state.section = data.section;
-      state.editing = null;
-      state.message = "Contenuto salvato correttamente.";
+      selectedSection = data.section;
+      editingItem = null;
 
       await loadItems();
       renderDashboard();
 
-      showMessage(state.message);
+      showAlert(
+        data.status === "pubblicato"
+          ? "Contenuto pubblicato correttamente."
+          : "Contenuto salvato come bozza."
+      );
 
     } catch (error) {
       button.disabled = false;
       button.textContent = "Salva contenuto";
-      showMessage(error.message, true);
+      showAlert(error.message,true);
     }
   }
 
-  async function togglePublished(id) {
-    const item = state.items.find(value => value.id === id);
-    if (!item) return;
+  // ==========================================
+  // CAMBIO STATO: PUBBLICA / BOZZA / ARCHIVIA
+  // ==========================================
 
-    const nextStatus =
-      item.status === "pubblicato" ? "bozza" : "pubblicato";
+  async function changeStatus(id, status) {
+    const item = items.find(value => value.id === id);
+    if (!item) return;
 
     const data = {
       section:item.section,
@@ -1169,7 +1098,7 @@
       image_url:item.image_url,
       event_date:item.event_date,
       expires_at:item.expires_at,
-      status:nextStatus,
+      status,
       featured:!!item.featured,
       sort_order:Number(item.sort_order || 0)
     };
@@ -1181,9 +1110,7 @@
           method:"PUT",
           credentials:"same-origin",
           cache:"no-store",
-          headers:{
-            "Content-Type":"application/json"
-          },
+          headers:{"Content-Type":"application/json"},
           body:JSON.stringify(data)
         }
       );
@@ -1196,16 +1123,23 @@
 
       await loadItems();
       renderDashboard();
-      showMessage(
-        nextStatus === "pubblicato"
+
+      showAlert(
+        status === "pubblicato"
           ? "Contenuto pubblicato."
-          : "Contenuto riportato in bozza."
+          : status === "archiviato"
+            ? "Contenuto archiviato."
+            : "Contenuto riportato in bozza."
       );
 
     } catch (error) {
-      showMessage(error.message, true);
+      showAlert(error.message,true);
     }
   }
+
+  // ==========================================
+  // USCITA
+  // ==========================================
 
   async function logout() {
     try {
@@ -1215,12 +1149,14 @@
         cache:"no-store"
       });
 
-      if (!response.ok) throw new Error("Uscita non riuscita");
+      if (!response.ok) {
+        throw new Error("Uscita non riuscita");
+      }
 
-      window.location.href = "/";
+      location.href = "/";
 
     } catch {
-      showMessage("Non è stato possibile uscire dal pannello.", true);
+      showAlert("Non è stato possibile uscire dal pannello.",true);
     }
   }
 
@@ -1233,30 +1169,23 @@
     if (!button) return;
 
     if (button.dataset.section !== undefined) {
-      state.section = button.dataset.section;
-      state.editing = null;
-
-      try {
-        await loadItems();
-        renderDashboard();
-      } catch (error) {
-        showMessage(error.message, true);
-      }
-
+      selectedSection = button.dataset.section;
+      editingItem = null;
+      await refreshDashboard();
       return;
     }
 
     if (button.dataset.action === "new") {
       openEditor({
-        section:state.section || "bacheca",
+        section:selectedSection || "bacheca",
         status:"bozza"
       });
       return;
     }
 
     if (button.dataset.action === "cancel") {
-      state.editing = null;
-      renderView();
+      editingItem = null;
+      renderContentPanel();
       return;
     }
 
@@ -1266,7 +1195,7 @@
     }
 
     if (button.dataset.edit) {
-      const item = state.items.find(
+      const item = items.find(
         value => value.id === button.dataset.edit
       );
 
@@ -1275,32 +1204,53 @@
     }
 
     if (button.dataset.toggle) {
-      await togglePublished(button.dataset.toggle);
+      const item = items.find(
+        value => value.id === button.dataset.toggle
+      );
+
+      if (item) {
+        await changeStatus(
+          item.id,
+          item.status === "pubblicato" ? "bozza" : "pubblicato"
+        );
+      }
+
+      return;
+    }
+
+    if (button.dataset.archive) {
+      await changeStatus(button.dataset.archive,"archiviato");
     }
   });
 
   main.addEventListener("submit", async event => {
-    if (event.target.id !== "gaContentForm") return;
+    if (event.target.id !== "garContentForm") return;
 
     event.preventDefault();
     await saveContent(event.target);
   });
 
+  async function renderDashboard() {
+    const root = document.getElementById("garContentPanel");
+    if (!root) return;
+
+    await loadItems();
+  }
+
   // ==========================================
-  // AVVIO
+  // AVVIO DEL PORTALE
   // ==========================================
 
   async function start() {
     showLogin();
 
     try {
-      const email = await checkSession();
+      currentEmail = await checkSession();
 
-      if (email) {
-        state.email = email;
-        renderDashboard();
+      if (currentEmail) {
+        await showDashboardPage();
       } else {
-        await initializeLogin();
+        await startGoogleLogin();
       }
 
     } catch {
@@ -1308,6 +1258,77 @@
     }
   }
 
+  async function showDashboardPage() {
+    await showDashboardShell();
+    await refreshDashboard();
+  }
+
+  async function showDashboardShell() {
+    main.innerHTML = `
+      <div class="gar-layout">
+
+        <aside class="gar-sidebar">
+
+          <div class="gar-brand">
+            <strong>GESTIONE GAR</strong>
+            <small>Area amministrativa riservata</small>
+          </div>
+
+          <nav class="gar-menu">
+            ${sections.map(([key,label]) => `
+              <button
+                type="button"
+                data-section="${key}"
+                class="${selectedSection === key ? "active" : ""}">
+                ${escapeHtml(label)}
+              </button>
+            `).join("")}
+          </nav>
+
+        </aside>
+
+        <section class="gar-main">
+
+          <div class="gar-top">
+            <div>
+              <h1>La tua segreteria digitale</h1>
+              <p>Gestisci le informazioni destinate alle famiglie.</p>
+            </div>
+
+            <div class="gar-account">
+              ${escapeHtml(currentEmail)}
+              <br>
+              <a href="/" style="color:#d8b66a">
+                Apri GAR APP pubblica ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="gar-counters" id="garCounters"></div>
+
+          <div id="garAlert" class="gar-alert" hidden></div>
+
+          <section class="gar-panel" id="garContentPanel"></section>
+
+          <div style="text-align:right;margin-top:24px">
+            <button
+              type="button"
+              class="gar-button"
+              data-action="logout">
+              Esci dal gestionale
+            </button>
+          </div>
+
+        </section>
+
+      </div>
+    `;
+
+    renderCounters();
+    renderContentPanel();
+  }
+
+  // Prima verifica la sessione, poi mostra il pannello.
   start();
 
 })();
