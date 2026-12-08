@@ -1,2 +1,350 @@
 :root{--navy:#102642;--navy2:#183653;--gold:#d8b66a;--gold2:#f0d79e;--sky:#9ecbe3;--ink:#18283b;--muted:#65758a;--paper:#f5f7fa;--white:#fff;--line:#e4e9ef;--shadow:0 12px 36px rgba(16,38,66,.08)}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}.topbar{position:sticky;top:0;z-index:20;background:rgba(16,38,66,.97);color:white;display:flex;align-items:center;justify-content:space-between;padding:12px clamp(16px,5vw,64px);gap:24px;box-shadow:0 5px 24px rgba(0,0,0,.12)}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:white}.brand-logo{width:58px;height:58px;flex:0 0 58px;object-fit:contain;background:#fff;border-radius:12px;padding:2px;box-shadow:0 2px 10px rgba(0,0,0,.12)}.brand-copy{display:flex;flex-direction:column}.brand-copy strong{letter-spacing:.14em;font-size:16px}.brand-copy span{font-size:11px;color:#c6d5e4}nav{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.nav-link{color:#e2ebf4;text-decoration:none;font-size:13px;padding:9px 11px;border-radius:30px}.nav-link:hover,.nav-link.active{background:rgba(216,182,106,.18);color:var(--gold2)}.menu-toggle{display:none;background:none;border:1px solid #7890a9;color:white;border-radius:8px;padding:8px 12px;font-size:18px}.page{display:none;max-width:1200px;margin:0 auto;padding:30px clamp(16px,4vw,48px) 64px}.page.active{display:block}.hero{min-height:400px;background:linear-gradient(125deg,var(--navy),#1a3a5b);border-radius:28px;color:white;overflow:hidden;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;padding:clamp(28px,5vw,64px);position:relative}.hero-content{position:relative;z-index:2;max-width:600px}.eyebrow{text-transform:uppercase;letter-spacing:.15em;font-size:11px;font-weight:750;color:#9cb7d0}.hero h1{font-size:clamp(34px,5vw,60px);line-height:1.08;margin:15px 0 18px;letter-spacing:-.035em}.hero h1 em{font-style:normal;color:var(--gold2)}.hero p{color:#d7e4ef;max-width:570px}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.button{border:0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;border-radius:12px;font-weight:750;font-size:14px;cursor:pointer;transition:.2s}.button:hover{transform:translateY(-2px)}.gold{background:var(--gold);color:var(--navy)}.navy{background:var(--navy);color:white}.outline-light{border:1px solid #8ea7bf;color:white;background:transparent}.hero-art{min-height:300px;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}.hero-logo-card{width:min(100%,350px);aspect-ratio:1/1;background:#fff;border:1px solid rgba(216,182,106,.55);border-radius:24px;padding:8px;display:grid;place-items:center;box-shadow:0 18px 48px rgba(0,0,0,.22);position:relative;z-index:1}.hero-logo{display:block;width:100%;height:100%;object-fit:contain}.section-block{margin-top:40px}.section-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:18px}.section-heading h2,.welcome-strip h2{margin:5px 0;font-size:28px}.text-button{background:none;border:0;color:var(--navy);font-weight:700;cursor:pointer}.featured-card{background:white;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow);display:flex;justify-content:space-between;gap:20px;align-items:center}.featured-card h3{margin:6px 0;font-size:22px}.featured-card p{margin:8px 0;color:var(--muted)}.featured-card .badge{background:#fff3d7;color:#74551b;padding:6px 10px;border-radius:99px;font-size:11px;font-weight:800}.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.quick-card{background:white;border:1px solid var(--line);border-radius:18px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:5px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink)}.quick-card:hover{transform:translateY(-3px)}.quick-icon{font-size:25px;color:#b58b3e;margin-bottom:8px}.quick-card small{color:var(--muted)}.welcome-strip{background:linear-gradient(100deg,#e7eff6,#f5f7fa);border:1px solid #dce7ef;border-radius:22px;padding:28px;display:flex;align-items:center;justify-content:space-between;gap:20px}.page-intro{padding:24px 0 30px}.page-intro h1{font-size:clamp(32px,5vw,46px);margin:8px 0;color:var(--navy);letter-spacing:-.03em}.page-intro p{color:var(--muted);max-width:760px}.filters{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}.filters input{width:100%;max-width:600px;padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:white;font:inherit}.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:white;border-radius:999px;padding:8px 13px;font-size:12px;cursor:pointer}.chip.active{background:var(--navy);color:white;border-color:var(--navy)}.notice-list{display:grid;gap:14px}.notice-card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}.notice-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}.notice-category{color:var(--navy);background:#eaf1f7;padding:5px 9px;border-radius:99px;font-weight:750}.notice-card h2{margin:12px 0 8px;font-size:22px}.notice-card p{color:var(--muted);margin:0}.notice-card .notice-link{margin-top:14px;display:inline-block;color:var(--navy);font-weight:750}.course-grid,.registration-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.course-card,.registration-card{background:white;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow)}.course-card .course-symbol{width:45px;height:45px;background:#edf3f8;color:var(--navy);border-radius:14px;display:grid;place-items:center;font-size:20px;margin-bottom:14px}.course-card h2,.registration-card h2{margin:0 0 8px;font-size:20px}.course-card p,.registration-card p{color:var(--muted)}.course-card a{color:var(--navy);font-weight:700}.pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#eaf1f7;color:var(--navy);font-weight:800;font-size:11px;letter-spacing:.1em}.gold-pill{background:#f9f0d9;color:#795a22}.registration-card .button{margin-top:8px}.small-note{font-size:12px;color:var(--muted);margin-top:18px}.content-card{background:white;border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow)}.content-card h2{margin-top:0}.quote{color:#96732e;font-size:23px;font-weight:700}.empty-state{text-align:center;padding:40px 16px;color:var(--muted)}.empty-state h2{color:var(--navy)}.empty-icon{font-size:40px;color:var(--gold);margin-bottom:12px}.open-house-art{background:linear-gradient(120deg,var(--navy),#21476b);border-radius:18px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold2);margin-bottom:24px}.open-house-art span{font-size:62px;font-weight:900;letter-spacing:.12em}.open-house-art small{letter-spacing:.15em;text-transform:uppercase}.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.social-links{display:flex;flex-direction:column;gap:12px}.social-links a{color:var(--navy);font-weight:700}.placeholder{color:#ad853e}.faq-list{display:grid;gap:10px}.faq-list details{background:white;border:1px solid var(--line);border-radius:14px;padding:16px 20px}.faq-list summary{font-weight:750;cursor:pointer}.faq-list details p{color:var(--muted)}footer{background:var(--navy);color:#cbd8e5;text-align:center;padding:34px 20px 28px}.footer-brand{color:var(--gold2);font-weight:900;letter-spacing:.1em}.footer-brand span{letter-spacing:normal;font-weight:500;color:#cbd8e5}.footer-links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:15px}.footer-links button{background:none;border:0;color:#e1eaf3;cursor:pointer}.footer-links button:hover{color:var(--gold2)}footer small{color:#8298ae}.no-results{padding:28px;text-align:center;color:var(--muted)}
 @media(max-width:900px){.topbar{flex-wrap:wrap}.menu-toggle{display:block}nav{display:none;width:100%;flex-direction:column;align-items:stretch}nav.open{display:flex}.nav-link{padding:12px}.hero{grid-template-columns:1fr}.hero-art{min-height:230px}.hero-logo-card{width:min(100%,260px)}.quick-grid{grid-template-columns:repeat(2,1fr)}.course-grid,.registration-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.page{padding-top:18px}.hero{border-radius:20px;padding:26px 22px}.hero-art{min-height:210px}.hero-logo-card{width:min(100%,235px);border-radius:18px}.quick-grid{gap:10px}.quick-card{padding:16px}.welcome-strip{flex-direction:column;align-items:flex-start}.featured-card{align-items:flex-start;flex-direction:column}.course-grid,.registration-grid,.contact-grid{grid-template-columns:1fr}.section-heading{align-items:flex-start;flex-direction:column}.page-intro{padding-top:14px}}
+
+/* =========================================
+   GAR APP - NUOVA GRAFICA NAVY & ORO
+   ========================================= */
+
+:root {
+  --navy: #071629;
+  --navy2: #102b49;
+  --gold: #d8b66a;
+  --gold2: #f3dfa9;
+  --sky: #83b9da;
+  --ink: #edf2f7;
+  --muted: #b6c5d5;
+  --paper: #08182a;
+  --white: #10253d;
+  --line: rgba(216,182,106,.24);
+  --shadow: 0 14px 38px rgba(0,0,0,.24);
+}
+
+/* Sfondo generale */
+
+body {
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(35,91,137,.38), transparent 42%),
+    linear-gradient(135deg, #061426, #0b2038 55%, #071629);
+  color: var(--ink);
+}
+
+/* Barra superiore */
+
+.topbar {
+  background: rgba(5,18,34,.97);
+  border-bottom: 1px solid rgba(216,182,106,.35);
+  box-shadow: 0 6px 25px rgba(0,0,0,.3);
+}
+
+.brand-logo {
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: #fff;
+  padding: 4px;
+  box-shadow: 0 0 18px rgba(216,182,106,.22);
+}
+
+.brand-copy strong {
+  color: var(--gold2);
+}
+
+.brand-copy span {
+  color: #c5d4e3;
+}
+
+.nav-link {
+  color: #e6edf5;
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: rgba(216,182,106,.16);
+  color: var(--gold2);
+}
+
+/* Pagine */
+
+.page {
+  background: transparent;
+}
+
+.page-intro h1,
+.section-heading h2,
+.welcome-strip h2,
+.empty-state h2 {
+  color: var(--gold2);
+}
+
+.page-intro p,
+.empty-state,
+.small-note {
+  color: var(--muted);
+}
+
+/* Schermata iniziale */
+
+.hero {
+  background:
+    linear-gradient(125deg, #091a2e 5%, #102e4c 58%, #0a1c31 100%);
+  border: 1px solid rgba(216,182,106,.4);
+  border-radius: 30px;
+  box-shadow: 0 20px 55px rgba(0,0,0,.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Onde decorative blu e oro */
+
+.hero::before {
+  width: 85%;
+  height: 150%;
+  right: -25%;
+  top: -40%;
+  border-radius: 50%;
+  transform: rotate(-18deg);
+  background:
+    radial-gradient(
+      ellipse at 35% 50%,
+      rgba(216,182,106,.19),
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      transparent 35%,
+      rgba(47,113,160,.24) 52%,
+      rgba(216,182,106,.13) 53%,
+      transparent 72%
+    );
+}
+
+.hero::after {
+  width: 90%;
+  height: 90%;
+  right: -20%;
+  bottom: -65%;
+  border-radius: 50%;
+  transform: rotate(-12deg);
+  border-top: 1px solid rgba(216,182,106,.35);
+  background: radial-gradient(
+    ellipse,
+    rgba(34,91,137,.36),
+    transparent 68%
+  );
+}
+
+.hero-content,
+.hero-art {
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  color: var(--gold);
+}
+
+.hero h1 em {
+  color: var(--gold2);
+}
+
+.hero p {
+  color: #d5e0eb;
+}
+
+/* Medaglione circolare con logo originale */
+
+.hero-logo-card {
+  width: min(100%, 330px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--gold);
+  padding: 15px;
+  box-shadow:
+    0 0 0 7px rgba(216,182,106,.09),
+    0 18px 48px rgba(0,0,0,.35);
+}
+
+.hero-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+/* Pulsanti */
+
+.gold {
+  background: linear-gradient(135deg, #f0d79e, #c9a653);
+  color: #10213a;
+}
+
+.navy {
+  background: #102b49;
+  color: white;
+  border: 1px solid rgba(216,182,106,.35);
+}
+
+/* Riquadri e schede */
+
+.featured-card,
+.quick-card,
+.notice-card,
+.course-card,
+.registration-card,
+.content-card,
+.faq-list details {
+  background: linear-gradient(145deg, #132d48, #0c2036);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.featured-card h3,
+.notice-card h2,
+.course-card h2,
+.registration-card h2,
+.content-card h2,
+.faq-list summary {
+  color: var(--gold2);
+}
+
+.featured-card p,
+.notice-card p,
+.course-card p,
+.registration-card p,
+.faq-list details p {
+  color: var(--muted);
+}
+
+.quick-card {
+  color: var(--ink);
+}
+
+.quick-card small {
+  color: var(--muted);
+}
+
+.quick-card:hover,
+.featured-card:hover,
+.course-card:hover {
+  border-color: rgba(216,182,106,.65);
+  transform: translateY(-3px);
+}
+
+.quick-icon,
+.empty-icon {
+  color: var(--gold);
+}
+
+.course-card .course-symbol {
+  background: rgba(216,182,106,.13);
+  color: var(--gold2);
+  border: 1px solid rgba(216,182,106,.28);
+}
+
+/* Etichette e filtri */
+
+.notice-category,
+.pill {
+  background: rgba(216,182,106,.15);
+  color: var(--gold2);
+}
+
+.gold-pill {
+  background: rgba(216,182,106,.22);
+  color: var(--gold2);
+}
+
+.filters input,
+.chip {
+  background: #10253d;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.filters input::placeholder {
+  color: #9cacc0;
+}
+
+.chip.active {
+  background: var(--gold);
+  color: #10213a;
+  border-color: var(--gold);
+}
+
+/* Fascia di benvenuto */
+
+.welcome-strip {
+  background: linear-gradient(110deg, #102b49, #0b1c31);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+/* Link e testi */
+
+.course-card a,
+.social-links a,
+.notice-card .notice-link,
+.text-button {
+  color: var(--gold2);
+}
+
+.quote {
+  color: var(--gold2);
+}
+
+/* Area eventi e contatti */
+
+.open-house-art {
+  background: linear-gradient(120deg, #091a2e, #173b5d);
+  border: 1px solid rgba(216,182,106,.4);
+}
+
+/* Menu e piè di pagina */
+
+.menu-toggle {
+  border-color: var(--gold);
+  color: var(--gold2);
+}
+
+footer {
+  background: #050f1d;
+  border-top: 1px solid rgba(216,182,106,.35);
+}
+
+.footer-brand {
+  color: var(--gold2);
+}
+
+/* Adattamento logo su smartphone */
+
+@media (max-width: 900px) {
+  .hero-logo-card {
+    width: min(100%, 260px);
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-logo-card {
+    width: min(100%, 235px);
+    border-radius: 50%;
+  }
+
+  .topbar {
+    background: rgba(5,18,34,.98);
+  }
+}
+/* Mantiene intatto il logo originale */
+.hero-logo {
+  border-radius: 0;
+  object-fit: contain;
+}
