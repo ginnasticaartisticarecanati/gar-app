@@ -16,13 +16,18 @@ export default {
       } catch {
         return Response.json({
           ok: false,
-          database: "non ancora collegato"
+          database: "non connesso"
         }, { status: 500 });
       }
     }
 
-    return Response.json({
-      error: "Endpoint non trovato"
-    }, { status: 404 });
+    if (url.pathname.startsWith("/api/")) {
+      return Response.json(
+        { error: "Endpoint non trovato" },
+        { status: 404 }
+      );
+    }
+
+    return env.ASSETS.fetch(request);
   }
 };
