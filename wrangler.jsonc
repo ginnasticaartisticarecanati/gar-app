@@ -3,6 +3,7 @@
   "name": "gar-app",
   "main": "worker.js",
   "compatibility_date": "2026-12-08",
+  "keep_vars": true,
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
