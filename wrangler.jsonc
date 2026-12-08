@@ -1,7 +1,18 @@
+
 {
   "name": "gar-app",
+  "main": "worker.js",
   "compatibility_date": "2026-12-08",
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gar-app-db",
+      "database_id": "dcb75820-4c65-47bd-984f-fcf1b44ab4f3"
+    }
+  ]
 }
