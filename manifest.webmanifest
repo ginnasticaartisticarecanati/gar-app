@@ -1,0 +1,10 @@
+{
+  "name": "GAR APP – Ginnastica Artistica Recanati",
+  "short_name": "GAR APP",
+  "description": "Comunicazioni e informazioni della Ginnastica Artistica Recanati",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#102642",
+  "icons": []
+}

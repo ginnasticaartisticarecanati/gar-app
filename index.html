@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102642">
+  <meta name="description" content="GAR APP – Comunicazioni, corsi, orari ed eventi della Ginnastica Artistica Recanati.">
+  <title>GAR APP · Ginnastica Artistica Recanati</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" data-nav="home" aria-label="GAR APP - Home">
+      <div class="brand-mark"><span>GAR</span><small>1993</small></div>
+      <div class="brand-copy"><strong>GAR APP</strong><span>Ginnastica Artistica Recanati</span></div>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Apri menu" aria-expanded="false">☰</button>
+    <nav id="mainNav" aria-label="Navigazione principale">
+      <a href="#home" data-nav="home" class="nav-link active">Home</a>
+      <a href="#bacheca" data-nav="bacheca" class="nav-link">Bacheca</a>
+      <a href="#corsi" data-nav="corsi" class="nav-link">Corsi</a>
+      <a href="#orari" data-nav="orari" class="nav-link">Orari</a>
+      <a href="#eventi" data-nav="eventi" class="nav-link">Eventi</a>
+      <a href="#documenti" data-nav="documenti" class="nav-link">Documenti</a>
+      <a href="#contatti" data-nav="contatti" class="nav-link">Contatti</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home" class="page active">
+      <section class="hero">
+        <div class="hero-content">
+          <span class="eyebrow">Il punto di riferimento della famiglia GAR</span>
+          <h1>Le comunicazioni.<br><em>Sempre a portata di mano.</em></h1>
+          <p>Avvisi, appuntamenti, corsi e documenti della Ginnastica Artistica Recanati: ritrova tutto qui, senza perderti nei messaggi.</p>
+          <div class="hero-actions"><button class="button gold" data-open="bacheca">Vai alla bacheca</button><button class="button outline-light" data-open="corsi">Scopri i corsi</button></div>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="orbit orbit1"></div><div class="orbit orbit2"></div><div class="star">✦</div><div class="hero-monogram">GAR</div><div class="hero-year">Ginnastica Artistica Recanati · 1993</div></div>
+      </section>
+      <section class="section-block">
+        <div class="section-heading"><div><span class="eyebrow">Non perderti nulla</span><h2>In primo piano</h2></div><button class="text-button" data-open="bacheca">Tutte le comunicazioni →</button></div>
+        <div id="featuredNotice" class="featured-card"></div>
+      </section>
+      <section class="section-block quick-grid">
+        <button class="quick-card" data-open="corsi"><span class="quick-icon">✦</span><strong>I nostri corsi</strong><small>Scopri le attività</small></button>
+        <button class="quick-card" data-open="iscrizioni"><span class="quick-icon">↗</span><strong>Iscriviti</strong><small>Link a TeamArtist</small></button>
+        <button class="quick-card" data-open="porte"><span class="quick-icon">♡</span><strong>Porte Aperte</strong><small>Prova le nostre attività</small></button>
+        <button class="quick-card" data-open="documenti"><span class="quick-icon">▤</span><strong>Documenti</strong><small>PDF e materiali utili</small></button>
+      </section>
+      <section class="section-block welcome-strip"><div><span class="eyebrow">Crescere persone e formare atleti</span><h2>Una società, un percorso, una famiglia.</h2><p>La GAR APP nasce per rendere le informazioni più semplici da trovare, per tutti.</p></div><button class="button navy" data-open="societa">Conosci la GAR</button></section>
+    </section>
+
+    <section id="bacheca" class="page">
+      <section class="page-intro"><span class="eyebrow">Il nostro punto di riferimento</span><h1>Bacheca GAR</h1><p>Le comunicazioni della società, raccolte in un unico posto. Consulta gli avvisi e ritrova le informazioni quando ne hai bisogno.</p></section>
+      <div class="filters"><input id="noticeSearch" type="search" placeholder="Cerca una comunicazione…" aria-label="Cerca comunicazioni"><div id="categoryFilters" class="chips"></div></div>
+      <div id="noticeList" class="notice-list"></div>
+    </section>
+
+    <section id="societa" class="page"><section class="page-intro"><span class="eyebrow">La nostra identità</span><h1>Chi siamo</h1><p>Da oltre trent'anni accompagniamo bambini, ragazzi e atleti in un percorso di crescita attraverso la ginnastica artistica.</p></section><div class="content-card"><h2>Ginnastica Artistica Recanati</h2><p>Qui inseriremo la storia della società, la filosofia, i valori, il percorso sportivo e la presentazione del nostro progetto. Questo spazio sarà personalizzato con i contenuti ufficiali GAR.</p><p class="quote">“Crescere persone e formare atleti.”</p></div></section>
+
+    <section id="staff" class="page"><section class="page-intro"><span class="eyebrow">Le persone</span><h1>Staff</h1><p>Il gruppo tecnico e le persone che accompagnano il percorso sportivo della GAR.</p></section><div class="content-card"><p>La presentazione dello staff, con ruoli e informazioni, verrà inserita qui.</p></div></section>
+
+    <section id="corsi" class="page"><section class="page-intro"><span class="eyebrow">Trova la tua attività</span><h1>I nostri corsi</h1><p>Un percorso per ogni età, esperienza e obiettivo. Contattaci per ricevere informazioni.</p></section><div id="courseGrid" class="course-grid"></div></section>
+
+    <section id="orari" class="page"><section class="page-intro"><span class="eyebrow">Organizza la tua settimana</span><h1>Orari</h1><p>Consulta gli orari dei corsi. Il calendario ufficiale sarà inserito e aggiornato qui.</p></section><div class="content-card"><div class="empty-state"><div class="empty-icon">◷</div><h2>Orari in aggiornamento</h2><p>Inseriremo qui il prospetto degli allenamenti della stagione, suddiviso per corso e giorno.</p></div></div></section>
+
+    <section id="iscrizioni" class="page"><section class="page-intro"><span class="eyebrow">Entra nella famiglia GAR</span><h1>Iscriviti ai nostri corsi</h1><p>Seleziona il percorso e accedi direttamente al portale per le iscrizioni.</p></section><div class="registration-grid"><article class="registration-card"><span class="pill">BASE</span><h2>Attività di Base</h2><p>Per iniziare e vivere la ginnastica attraverso movimento, gioco e scoperta.</p><a class="button navy link-placeholder" href="#" data-link-key="base">Apri iscrizione ↗</a></article><article class="registration-card"><span class="pill">INTERMEDIA</span><h2>Attività Intermedia</h2><p>Per chi prosegue il proprio percorso e sviluppa tecnica e abilità.</p><a class="button navy link-placeholder" href="#" data-link-key="intermedia">Apri iscrizione ↗</a></article><article class="registration-card"><span class="pill gold-pill">TOP</span><h2>Attività Top</h2><p>Il percorso dedicato all'attività sportiva di livello avanzato.</p><a class="button navy link-placeholder" href="#" data-link-key="top">Apri iscrizione ↗</a></article></div><p class="small-note">I link ufficiali TeamArtist verranno collegati in questa sezione.</p></section>
+
+    <section id="porte" class="page"><section class="page-intro"><span class="eyebrow">Vieni a conoscerci</span><h1>Porte Aperte</h1><p>Scopri le nostre attività e le modalità per partecipare a una prova.</p></section><div class="content-card"><div class="open-house-art"><span>GAR</span><small>Il segreto è iniziare</small></div><h2>Ti aspettiamo in palestra!</h2><p>Le informazioni sulle Porte Aperte e le richieste di partecipazione saranno disponibili tramite il nostro modulo.</p><a class="button gold link-placeholder" href="#" data-link-key="porte">Vai al modulo Porte Aperte ↗</a></div></section>
+
+    <section id="eventi" class="page"><section class="page-intro"><span class="eyebrow">Segna la data</span><h1>Eventi</h1><p>Saggi, appuntamenti, manifestazioni e iniziative della Ginnastica Artistica Recanati.</p></section><div class="content-card"><div class="empty-state"><div class="empty-icon">✦</div><h2>Prossimi appuntamenti</h2><p>Gli eventi e i relativi dettagli verranno pubblicati qui, con eventuali link per prenotazioni.</p></div></div></section>
+
+    <section id="shop" class="page"><section class="page-intro"><span class="eyebrow">Indossa i colori GAR</span><h1>Shop GAR</h1><p>Scopri abbigliamento, accessori e articoli della nostra società.</p></section><div class="content-card"><div class="empty-state"><div class="empty-icon">◇</div><h2>Catalogo in arrivo</h2><p>Il catalogo sarà consultabile qui. Per gli ordini potrai contattarci direttamente su WhatsApp.</p><a class="button navy" href="#contatti" data-open="contatti">Contatti</a></div></div></section>
+
+    <section id="documenti" class="page"><section class="page-intro"><span class="eyebrow">Tutto ciò che può servirti</span><h1>Documenti</h1><p>Regolamenti, cataloghi, PDF, presentazioni e materiali utili per le famiglie.</p></section><div class="content-card"><div class="empty-state"><div class="empty-icon">▤</div><h2>Archivio documenti</h2><p>I documenti saranno raccolti e organizzati in questa sezione. Ogni elemento potrà essere aperto o scaricato.</p></div></div></section>
+
+    <section id="contatti" class="page"><section class="page-intro"><span class="eyebrow">Siamo a disposizione</span><h1>Contatti e segreteria</h1><p>Per informazioni, scrivici o passa a trovarci.</p></section><div class="contact-grid"><div class="content-card"><h2>Ginnastica Artistica Recanati</h2><p>📍 Recanati, Italia</p><p>📱 WhatsApp: <span class="placeholder">inserire contatto</span></p><p>✉️ Email: <span class="placeholder">inserire email</span></p><p>🕒 Orari segreteria: <span class="placeholder">inserire orari</span></p></div><div class="content-card"><h2>Seguici</h2><p>Resta aggiornato anche sui nostri canali social.</p><div class="social-links"><a href="#" class="link-placeholder" data-link-key="instagram">Instagram ↗</a><a href="#" class="link-placeholder" data-link-key="facebook">Facebook ↗</a><a href="#" class="link-placeholder" data-link-key="whatsapp">Canale WhatsApp ↗</a></div></div></div></section>
+
+    <section id="faq" class="page"><section class="page-intro"><span class="eyebrow">Risposte rapide</span><h1>FAQ</h1><p>Le risposte alle domande più frequenti.</p></section><div class="faq-list"><details><summary>Come posso iscrivere mio figlio o mia figlia?</summary><p>Apri la sezione Iscriviti e scegli il percorso per accedere al portale TeamArtist.</p></details><details><summary>Come posso partecipare alle Porte Aperte?</summary><p>Consulta la sezione Porte Aperte e utilizza il modulo collegato.</p></details><details><summary>Dove trovo gli orari?</summary><p>Gli orari ufficiali saranno pubblicati e aggiornati nella sezione Orari.</p></details><details><summary>Dove ritrovo le comunicazioni?</summary><p>In Bacheca GAR troverai le comunicazioni della società, organizzate e consultabili.</p></details><details><summary>Come contatto la segreteria?</summary><p>Vai alla sezione Contatti e segreteria per trovare i riferimenti aggiornati.</p></details></div></section>
+  </main>
+
+  <footer><div class="footer-brand">GAR APP <span>· Ginnastica Artistica Recanati</span></div><p>Il punto di riferimento per le comunicazioni e le informazioni GAR.</p><div class="footer-links"><button data-open="societa">Chi siamo</button><button data-open="staff">Staff</button><button data-open="shop">Shop</button><button data-open="faq">FAQ</button></div><small>© Ginnastica Artistica Recanati</small></footer>
+  <script src="app.js"></script>
+</body>
+</html>
