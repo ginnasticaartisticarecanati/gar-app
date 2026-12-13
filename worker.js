@@ -996,10 +996,8 @@ export default {
 
       if (path === "/api/auth/logout" && method === "POST") {
         if (!sameOrigin(request, url)) {
-          return jsonResponse({ error: "Richiesta non autorizzata" }, 403);if (!sameOrigin(request, url)) {
           return jsonResponse({ error: "Richiesta non autorizzata" }, 403);
         }
-
         const token = getCookie(request, SESSION_COOKIE);
 
         if (token) {
