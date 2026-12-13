@@ -864,7 +864,7 @@
   // ==========================================
 
   function openEditor(item = null) {
-    editingItem = item;
+editingItem = item && item.id ? item : null;
     renderContentPanel();
 
     const target = document.getElementById("garEditor");
@@ -874,8 +874,8 @@
       <form id="garContentForm" class="gar-panel" style="margin-bottom:20px">
 
         <div class="gar-heading">
-          <h2>${item ? "Modifica contenuto" : "Nuovo contenuto"}</h2>
-          <button type="button" class="gar-button" data-action="cancel">
+<h2>${item && item.id ? "Modifica contenuto" : "Nuovo contenuto"}</h2>
+<button type="button" class="gar-button" data-action="cancel">
             Chiudi
           </button>
         </div>
