@@ -1,4 +1,3 @@
-
 const SESSION_COOKIE = "__Host-gar_admin";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const NONCE_TTL_SECONDS = 5 * 60;
@@ -586,6 +585,332 @@ async function listPublicContent(env, url) {
   });
 }
 
+
+
+// ==========================================
+// PORTE APERTE GAR - API
+// ==========================================
+
+const PA_FEE_PER_ATHLETE = 10;
+
+function paId() {
+  return crypto.randomUUID();
+}
+
+function paDate(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function paAgeOnDate(birthDate, referenceDate) {
+  if (!paDate(birthDate) || !paDate(referenceDate)) return null;
+  const birth = new Date(`${birthDate}T12:00:00Z`);
+  const ref = new Date(`${referenceDate}T12:00:00Z`);
+  let age = ref.getUTCFullYear() - birth.getUTCFullYear();
+  const beforeBirthday = ref.getUTCMonth() < birth.getUTCMonth() ||
+    (ref.getUTCMonth() === birth.getUTCMonth() && ref.getUTCDate() < birth.getUTCDate());
+  if (beforeBirthday) age--;
+  return age;
+}
+
+async function paListEditions(env) {
+  const result = await env.DB.prepare(
+    `SELECT id, name, status, start_date, end_date, registration_open
+     FROM gar_pa_editions
+     WHERE status = 'attiva' AND registration_open = 1
+     ORDER BY start_date ASC`
+  ).all();
+  return jsonResponse({ editions: result.results || [] });
+}
+
+async function paPublicSchedule(env, url) {
+  const editionId = cleanText(url.searchParams.get('edition_id'), 80);
+  if (!editionId) return jsonResponse({ error: 'Edizione mancante' }, 400);
+  const edition = await env.DB.prepare(
+    `SELECT id, name, start_date, end_date FROM gar_pa_editions
+     WHERE id = ?1 AND status = 'attiva' AND registration_open = 1`
+  ).bind(editionId).first();
+  if (!edition) return jsonResponse({ error: 'Edizione non disponibile' }, 404);
+
+  const weeks = await env.DB.prepare(
+    `SELECT id, label, start_date, end_date, sort_order
+     FROM gar_pa_weeks WHERE edition_id = ?1 AND enabled = 1
+     ORDER BY sort_order, start_date`
+  ).bind(editionId).all();
+  const courses = await env.DB.prepare(
+    `SELECT id, name, age_min, age_max, selection_only, sort_order
+     FROM gar_pa_courses WHERE edition_id = ?1 AND enabled = 1
+     ORDER BY sort_order, name`
+  ).bind(editionId).all();
+  const sessions = await env.DB.prepare(
+    `SELECT s.id, s.week_id, s.course_id, s.session_date, s.start_time, s.end_time,
+            c.name AS course_name, c.age_min, c.age_max, c.selection_only
+     FROM gar_pa_sessions s
+     JOIN gar_pa_courses c ON c.id = s.course_id
+     WHERE s.edition_id = ?1 AND s.enabled = 1 AND c.enabled = 1
+     ORDER BY s.session_date, s.start_time, c.sort_order`
+  ).bind(editionId).all();
+  return jsonResponse({ edition, weeks: weeks.results || [], courses: courses.results || [], sessions: sessions.results || [] });
+}
+
+async function paSubmitRequest(request, env, url) {
+  if (!sameOrigin(request, url)) return jsonResponse({ error: 'Richiesta non autorizzata' }, 403);
+  let data;
+  try { data = await request.json(); } catch { return jsonResponse({ error: 'Dati non validi' }, 400); }
+
+  const editionId = cleanText(data?.edition_id, 80);
+  const parentFirst = cleanText(data?.parent_first_name, 100);
+  const parentLast = cleanText(data?.parent_last_name, 100);
+  const email = cleanText(data?.email, 254).toLowerCase();
+  const phone = cleanText(data?.phone, 40);
+  const athletes = Array.isArray(data?.athletes) ? data.athletes : [];
+  if (!editionId || !parentFirst || !parentLast || !/^\S+@\S+\.\S+$/.test(email) || !phone || !athletes.length || athletes.length > 10) {
+    return jsonResponse({ error: 'Controlla i dati del genitore e degli atleti.' }, 400);
+  }
+
+  const edition = await env.DB.prepare(
+    `SELECT id FROM gar_pa_editions WHERE id = ?1 AND status = 'attiva' AND registration_open = 1`
+  ).bind(editionId).first();
+  if (!edition) return jsonResponse({ error: 'Le prenotazioni per questa edizione non sono aperte.' }, 409);
+
+  const prepared = [];
+  for (const athlete of athletes) {
+    const firstName = cleanText(athlete?.first_name, 100);
+    const lastName = cleanText(athlete?.last_name, 100);
+    const birthDate = cleanText(athlete?.birth_date, 10);
+    const weekId = cleanText(athlete?.week_id, 80);
+    const sessionIds = Array.isArray(athlete?.session_ids) ? [...new Set(athlete.session_ids.map(x => cleanText(x, 80)).filter(Boolean))] : [];
+    if (!firstName || !lastName || !weekId || sessionIds.length < 1 || sessionIds.length > 2 || (birthDate && !paDate(birthDate))) {
+      return jsonResponse({ error: `Controlla i dati e le prove di ${firstName || 'un atleta'}: è possibile scegliere da una a due prove nella stessa settimana.` }, 400);
+    }
+    const week = await env.DB.prepare(
+      `SELECT id FROM gar_pa_weeks WHERE id = ?1 AND edition_id = ?2 AND enabled = 1`
+    ).bind(weekId, editionId).first();
+    if (!week) return jsonResponse({ error: 'Una delle settimane selezionate non è disponibile.' }, 409);
+
+    const placeholders = sessionIds.map(() => '?').join(',');
+    const sessionsResult = await env.DB.prepare(
+      `SELECT s.id, s.week_id, s.course_id, s.session_date, s.start_time, s.end_time,
+              c.name AS course_name, c.age_min, c.age_max, c.selection_only
+       FROM gar_pa_sessions s JOIN gar_pa_courses c ON c.id = s.course_id
+       WHERE s.edition_id = ? AND s.enabled = 1 AND c.enabled = 1 AND s.id IN (${placeholders})`
+    ).bind(editionId, ...sessionIds).all();
+    const chosen = sessionsResult.results || [];
+    if (chosen.length !== sessionIds.length || chosen.some(x => x.week_id !== weekId || x.selection_only)) {
+      return jsonResponse({ error: 'Una o più prove non sono disponibili o non appartengono alla settimana scelta.' }, 409);
+    }
+    if (birthDate) {
+      for (const session of chosen) {
+        const age = paAgeOnDate(birthDate, session.session_date);
+        if (age === null || (session.age_min !== null && age < session.age_min) || (session.age_max !== null && age > session.age_max)) {
+          return jsonResponse({ error: `${firstName}: l'età non è compatibile con il corso ${session.course_name}.` }, 400);
+        }
+      }
+    }
+    if (chosen.length === 2) {
+      const a = chosen[0], b = chosen[1];
+      if (a.session_date === b.session_date && a.start_time < b.end_time && b.start_time < a.end_time) {
+        return jsonResponse({ error: `${firstName}: le due prove selezionate si sovrappongono.` }, 400);
+      }
+    }
+    prepared.push({ firstName, lastName, birthDate: birthDate || null, weekId, sessions: chosen });
+  }
+
+  const familyId = paId();
+  const requestId = paId();
+  const statements = [
+    env.DB.prepare(`INSERT INTO gar_pa_families (id, parent_first_name, parent_last_name, email, phone) VALUES (?1, ?2, ?3, ?4, ?5)`)
+      .bind(familyId, parentFirst, parentLast, email, phone),
+    env.DB.prepare(`INSERT INTO gar_pa_requests (id, family_id, edition_id, email_status, notes) VALUES (?1, ?2, ?3, 'da_inviare', NULL)`)
+      .bind(requestId, familyId, editionId)
+  ];
+  const createdBookings = [];
+  for (const athlete of prepared) {
+    const athleteId = paId();
+    const bookingId = paId();
+    createdBookings.push({ bookingId, athleteName: `${athlete.firstName} ${athlete.lastName}` });
+    statements.push(env.DB.prepare(
+      `INSERT INTO gar_pa_athletes (id, family_id, first_name, last_name, birth_date) VALUES (?1, ?2, ?3, ?4, ?5)`
+    ).bind(athleteId, familyId, athlete.firstName, athlete.lastName, athlete.birthDate));
+    statements.push(env.DB.prepare(
+      `INSERT INTO gar_pa_bookings (id, request_id, athlete_id, edition_id, week_id, fee_amount, status) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'richiesta')`
+    ).bind(bookingId, requestId, athleteId, editionId, athlete.weekId, PA_FEE_PER_ATHLETE));
+    statements.push(env.DB.prepare(`INSERT INTO gar_pa_checks (booking_id) VALUES (?1)`).bind(bookingId));
+    for (const session of athlete.sessions) {
+      const trialId = paId();
+      statements.push(env.DB.prepare(
+        `INSERT INTO gar_pa_trials (id, booking_id, session_id, course_name_snapshot, session_date_snapshot, start_time_snapshot, end_time_snapshot)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
+      ).bind(trialId, bookingId, session.id, session.course_name, session.session_date, session.start_time, session.end_time));
+    }
+    statements.push(env.DB.prepare(
+      `INSERT INTO gar_pa_history (id, booking_id, action, description, old_value, new_value)
+       VALUES (?1, ?2, 'creazione', 'Richiesta di Porte Aperte ricevuta', NULL, ?3)`
+    ).bind(paId(), bookingId, JSON.stringify({ week_id: athlete.weekId, sessions: athlete.sessions.map(x => x.id) })));
+  }
+  try {
+    await env.DB.batch(statements);
+  } catch (error) {
+    console.error('GAR Porte Aperte submit:', error);
+    return jsonResponse({ error: 'Non è stato possibile registrare la richiesta. Riprova.' }, 500);
+  }
+  return jsonResponse({ ok: true, request_id: requestId, athlete_count: prepared.length, total_fee: prepared.length * PA_FEE_PER_ATHLETE, bookings: createdBookings }, 201);
+}
+
+async function paAdminList(env, url) {
+  const editionId = cleanText(url.searchParams.get('edition_id'), 80);
+  let sql = `SELECT b.id AS booking_id, b.request_id, b.athlete_id, b.edition_id, b.week_id,
+                    b.fee_amount, b.status, b.payment_method, b.created_at, b.updated_at,
+                    a.first_name AS athlete_first_name, a.last_name AS athlete_last_name, a.birth_date,
+                    f.parent_first_name, f.parent_last_name, f.email, f.phone,
+                    r.submitted_at, w.label AS week_label,
+                    ck.teamartist_verified, ck.payment_verified, ck.receipt_verified,
+                    ck.medical_certificate_verified, ck.insurance_verified, ck.whatsapp_sent,
+                    ck.teamartist_checked_at, ck.payment_checked_at, ck.receipt_checked_at,
+                    ck.certificate_checked_at, ck.insurance_checked_at, ck.whatsapp_sent_at, ck.internal_notes
+             FROM gar_pa_bookings b
+             JOIN gar_pa_athletes a ON a.id = b.athlete_id
+             JOIN gar_pa_families f ON f.id = a.family_id
+             JOIN gar_pa_requests r ON r.id = b.request_id
+             JOIN gar_pa_weeks w ON w.id = b.week_id
+             LEFT JOIN gar_pa_checks ck ON ck.booking_id = b.id`;
+  const result = editionId
+    ? await env.DB.prepare(`${sql} WHERE b.edition_id = ?1 ORDER BY b.created_at DESC`).bind(editionId).all()
+    : await env.DB.prepare(`${sql} ORDER BY b.created_at DESC LIMIT 500`).all();
+  const bookings = result.results || [];
+  for (const booking of bookings) {
+    const trials = await env.DB.prepare(
+      `SELECT id, session_id, course_name_snapshot, session_date_snapshot, start_time_snapshot, end_time_snapshot
+       FROM gar_pa_trials WHERE booking_id = ?1 ORDER BY session_date_snapshot, start_time_snapshot`
+    ).bind(booking.booking_id).all();
+    booking.trials = trials.results || [];
+  }
+  return jsonResponse({ bookings });
+}
+
+async function paAdminUpdateBooking(request, env, bookingId) {
+  let data;
+  try { data = await request.json(); } catch { return jsonResponse({ error: 'Dati non validi' }, 400); }
+  const booking = await env.DB.prepare(
+    `SELECT id, edition_id, week_id FROM gar_pa_bookings WHERE id = ?1`
+  ).bind(bookingId).first();
+  if (!booking) return jsonResponse({ error: 'Prenotazione non trovata' }, 404);
+  const weekId = cleanText(data?.week_id, 80);
+  const sessionIds = Array.isArray(data?.session_ids) ? [...new Set(data.session_ids.map(x => cleanText(x, 80)).filter(Boolean))] : [];
+  if (!weekId || sessionIds.length < 1 || sessionIds.length > 2) return jsonResponse({ error: 'Seleziona una settimana e da una a due prove.' }, 400);
+  const week = await env.DB.prepare(`SELECT id FROM gar_pa_weeks WHERE id = ?1 AND edition_id = ?2 AND enabled = 1`).bind(weekId, booking.edition_id).first();
+  if (!week) return jsonResponse({ error: 'Settimana non valida.' }, 400);
+  const placeholders = sessionIds.map(() => '?').join(',');
+  const sessionsResult = await env.DB.prepare(
+    `SELECT s.id, s.week_id, s.session_date, s.start_time, s.end_time, c.name AS course_name, c.selection_only
+     FROM gar_pa_sessions s JOIN gar_pa_courses c ON c.id = s.course_id
+     WHERE s.edition_id = ? AND s.enabled = 1 AND c.enabled = 1 AND s.id IN (${placeholders})`
+  ).bind(booking.edition_id, ...sessionIds).all();
+  const chosen = sessionsResult.results || [];
+  if (chosen.length !== sessionIds.length || chosen.some(x => x.week_id !== weekId || x.selection_only)) return jsonResponse({ error: 'Le prove devono appartenere alla settimana scelta ed essere prenotabili.' }, 400);
+  if (chosen.length === 2 && chosen[0].session_date === chosen[1].session_date && chosen[0].start_time < chosen[1].end_time && chosen[1].start_time < chosen[0].end_time) return jsonResponse({ error: 'Le prove selezionate si sovrappongono.' }, 400);
+
+  const oldTrials = await env.DB.prepare(`SELECT session_id FROM gar_pa_trials WHERE booking_id = ?1`).bind(bookingId).all();
+  const oldValue = JSON.stringify({ week_id: booking.week_id, sessions: (oldTrials.results || []).map(x => x.session_id) });
+  const newValue = JSON.stringify({ week_id: weekId, sessions: sessionIds });
+  const statements = [
+    env.DB.prepare(`UPDATE gar_pa_bookings SET week_id = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2`).bind(weekId, bookingId),
+    env.DB.prepare(`DELETE FROM gar_pa_trials WHERE booking_id = ?1`).bind(bookingId)
+  ];
+  for (const session of chosen) {
+    statements.push(env.DB.prepare(
+      `INSERT INTO gar_pa_trials (id, booking_id, session_id, course_name_snapshot, session_date_snapshot, start_time_snapshot, end_time_snapshot)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
+    ).bind(paId(), bookingId, session.id, session.course_name, session.session_date, session.start_time, session.end_time));
+  }
+  statements.push(env.DB.prepare(
+    `INSERT INTO gar_pa_history (id, booking_id, action, description, old_value, new_value)
+     VALUES (?1, ?2, 'modifica_prenotazione', 'La segreteria ha modificato settimana e/o prove', ?3, ?4)`
+  ).bind(paId(), bookingId, oldValue, newValue));
+  try { await env.DB.batch(statements); }
+  catch (error) { console.error('GAR Porte Aperte update booking:', error); return jsonResponse({ error: 'Modifica non riuscita.' }, 500); }
+  return jsonResponse({ ok: true, booking_id: bookingId });
+}
+
+async function paAdminUpdateChecks(request, env, bookingId) {
+  let data;
+  try { data = await request.json(); } catch { return jsonResponse({ error: 'Dati non validi' }, 400); }
+  const existing = await env.DB.prepare(`SELECT * FROM gar_pa_checks WHERE booking_id = ?1`).bind(bookingId).first();
+  if (!existing) return jsonResponse({ error: 'Scheda verifiche non trovata' }, 404);
+  const booking = await env.DB.prepare(`SELECT payment_method FROM gar_pa_bookings WHERE id = ?1`).bind(bookingId).first();
+  if (!booking) return jsonResponse({ error: 'Prenotazione non trovata' }, 404);
+  const method = Object.prototype.hasOwnProperty.call(data || {}, 'payment_method')
+    ? cleanText(data.payment_method, 30)
+    : (booking.payment_method || '');
+  if (method && !['teamartist', 'bonifico'].includes(method)) return jsonResponse({ error: 'Metodo di pagamento non valido' }, 400);
+
+  const flag = (name) => Object.prototype.hasOwnProperty.call(data || {}, name)
+    ? (data[name] ? 1 : 0)
+    : Number(existing[name] || 0);
+  for (const name of ['teamartist_verified','payment_verified','receipt_verified','medical_certificate_verified','insurance_verified','whatsapp_sent']) {
+    if (Object.prototype.hasOwnProperty.call(data || {}, name) && ![0, 1, true, false].includes(data[name])) {
+      return jsonResponse({ error: `Valore non valido: ${name}` }, 400);
+    }
+  }
+  if (flag('whatsapp_sent')) {
+    const requiredOk = flag('teamartist_verified') && flag('payment_verified') &&
+      flag('medical_certificate_verified') && flag('insurance_verified') &&
+      (method !== 'bonifico' || flag('receipt_verified'));
+    if (!requiredOk) return jsonResponse({ error: 'Non puoi registrare la conferma WhatsApp: mancano verifiche obbligatorie.' }, 409);
+    const firstTrial = await env.DB.prepare(
+      `SELECT session_date_snapshot, start_time_snapshot FROM gar_pa_trials
+       WHERE booking_id = ?1 ORDER BY session_date_snapshot, start_time_snapshot LIMIT 1`
+    ).bind(bookingId).first();
+    if (!firstTrial) return jsonResponse({ error: 'La prenotazione non ha prove associate.' }, 409);
+    const firstTrialAt = new Date(`${firstTrial.session_date_snapshot}T${String(firstTrial.start_time_snapshot).slice(0,5)}:00+01:00`);
+    if (Number.isNaN(firstTrialAt.getTime()) || Date.now() > firstTrialAt.getTime() - 24 * 60 * 60 * 1000) {
+      return jsonResponse({ error: 'La conferma deve essere registrata almeno 24 ore prima della prima prova.' }, 409);
+    }
+  }
+
+  const fields = [
+    ['teamartist_verified', 'teamartist_checked_at'],
+    ['payment_verified', 'payment_checked_at'],
+    ['receipt_verified', 'receipt_checked_at'],
+    ['medical_certificate_verified', 'certificate_checked_at'],
+    ['insurance_verified', 'insurance_checked_at'],
+    ['whatsapp_sent', 'whatsapp_sent_at']
+  ];
+  const sets = [];
+  const values = [];
+  for (const [field, dateField] of fields) {
+    if (Object.prototype.hasOwnProperty.call(data || {}, field)) {
+      sets.push(`${field} = ?`); values.push(data[field] ? 1 : 0);
+      sets.push(`${dateField} = ?`); values.push(data[field] ? new Date().toISOString() : null);
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(data || {}, 'internal_notes')) {
+    sets.push('internal_notes = ?'); values.push(cleanText(data.internal_notes, 4000));
+  }
+  if (Object.prototype.hasOwnProperty.call(data || {}, 'payment_method')) {
+    await env.DB.prepare(`UPDATE gar_pa_bookings SET payment_method = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).bind(method || null, bookingId).run();
+  }
+  if (!sets.length && !Object.prototype.hasOwnProperty.call(data || {}, 'payment_method')) return jsonResponse({ ok: true });
+  if (sets.length) {
+    sets.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(bookingId);
+    await env.DB.prepare(`UPDATE gar_pa_checks SET ${sets.join(', ')} WHERE booking_id = ?`).bind(...values).run();
+  }
+  await env.DB.prepare(
+    `INSERT INTO gar_pa_history (id, booking_id, action, description, new_value)
+     VALUES (?1, ?2, 'aggiornamento_verifiche', 'La segreteria ha aggiornato la checklist', ?3)`
+  ).bind(paId(), bookingId, JSON.stringify(data)).run();
+  return jsonResponse({ ok: true });
+}
+
+async function paAdminHistory(env, bookingId) {
+  const result = await env.DB.prepare(
+    `SELECT action, description, old_value, new_value, created_at
+     FROM gar_pa_history WHERE booking_id = ?1 ORDER BY created_at DESC LIMIT 100`
+  ).bind(bookingId).all();
+  return jsonResponse({ history: result.results || [] });
+}
+
+
 // ==========================================
 // WORKER PRINCIPALE
 // ==========================================
@@ -671,6 +996,7 @@ export default {
 
       if (path === "/api/auth/logout" && method === "POST") {
         if (!sameOrigin(request, url)) {
+          return jsonResponse({ error: "Richiesta non autorizzata" }, 403);if (!sameOrigin(request, url)) {
           return jsonResponse({ error: "Richiesta non autorizzata" }, 403);
         }
 
@@ -703,6 +1029,22 @@ export default {
       }
 
       // --------------------------------------
+      // PORTE APERTE - API PUBBLICHE
+      // --------------------------------------
+
+      if (path === "/api/porte-aperte/editions" && method === "GET") {
+        return paListEditions(env);
+      }
+
+      if (path === "/api/porte-aperte/schedule" && method === "GET") {
+        return paPublicSchedule(env, url);
+      }
+
+      if (path === "/api/porte-aperte/requests" && method === "POST") {
+        return paSubmitRequest(request, env, url);
+      }
+
+      // --------------------------------------
       // API AMMINISTRATIVE PROTETTE
       // --------------------------------------
 
@@ -714,6 +1056,27 @@ export default {
             { error: "Accesso amministrativo richiesto" },
             401
           );
+        }
+
+        if (path === "/api/admin/porte-aperte/bookings" && method === "GET") {
+          return paAdminList(env, url);
+        }
+
+        const paBookingMatch = path.match(/^\/api\/admin\/porte-aperte\/bookings\/([a-f0-9-]+)$/i);
+        if (paBookingMatch && method === "PUT") {
+          if (!sameOrigin(request, url)) return jsonResponse({ error: "Richiesta non autorizzata" }, 403);
+          return paAdminUpdateBooking(request, env, paBookingMatch[1]);
+        }
+
+        const paChecksMatch = path.match(/^\/api\/admin\/porte-aperte\/bookings\/([a-f0-9-]+)\/checks$/i);
+        if (paChecksMatch && method === "PUT") {
+          if (!sameOrigin(request, url)) return jsonResponse({ error: "Richiesta non autorizzata" }, 403);
+          return paAdminUpdateChecks(request, env, paChecksMatch[1]);
+        }
+
+        const paHistoryMatch = path.match(/^\/api\/admin\/porte-aperte\/bookings\/([a-f0-9-]+)\/history$/i);
+        if (paHistoryMatch && method === "GET") {
+          return paAdminHistory(env, paHistoryMatch[1]);
         }
 
         if (path === "/api/admin/content" && method === "GET") {
