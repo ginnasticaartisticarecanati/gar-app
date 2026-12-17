@@ -1,5 +1,5 @@
 
-const CACHE = "gar-app-v4";
+const CACHE = "gar-app-v5";
 
 const FILES = [
   "./",
